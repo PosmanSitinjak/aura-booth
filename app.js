@@ -18,9 +18,14 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Step 1 Elements
     const categoryTabs = document.querySelectorAll('.category-tab');
+    const poseFilterBtns = document.querySelectorAll('.pose-filter-btn');
+    const catalogEmptyState = document.getElementById('catalog-empty-state');
+    const resetCatalogFiltersBtn = document.getElementById('reset-catalog-filters-btn');
     const layoutCards = document.querySelectorAll('.layout-card');
     const stepperItems = document.querySelectorAll('.stepper-item');
     const stepperStep3 = document.getElementById('stepper-step-3');
+    const studioToast = document.getElementById('studio-toast');
+    const studioToastText = document.getElementById('studio-toast-text');
     
     // Step 2 Elements
     const backToLayoutBtn = document.getElementById('back-to-layout-btn');
@@ -96,6 +101,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let gifPreviewFrames = [];
     let gifPreviewFrameIdx = 0;
     let gifPreviewTimerId = null;
+    let activeCategoryFilter = 'all';
+    let activePoseFilter = 'all';
+    let toastTimerId = null;
+    let downloadBtnFeedbackTimerId = null;
 
     let audioCtx = null;
     let soundEnabled = true;
@@ -181,6 +190,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
             lucide.createIcons();
         }
+    }
+
+    function showStudioToast(message) {
+        if (!studioToast || !studioToastText) return;
+        studioToastText.textContent = message;
+        studioToast.classList.remove('hidden');
+        if (toastTimerId !== null) clearTimeout(toastTimerId);
+        toastTimerId = setTimeout(() => {
+            studioToast.classList.add('hidden');
+            toastTimerId = null;
+        }, 2500);
     }
 
     function drawImageCover(targetCtx, source, dx, dy, dw, dh) {
@@ -947,22 +967,64 @@ document.addEventListener('DOMContentLoaded', () => {
         syncSelectedLayoutCard(layoutKey);
     }
 
-    // Step 1: Category Filter Tabs
+    // Step 1: Combined Category + Pose Count Filter
+    function applyCatalogFilters() {
+        let visibleCount = 0;
+        layoutCards.forEach(card => {
+            const cardCat = card.getAttribute('data-category');
+            const cardPoses = String(getPhotoCount(card.getAttribute('data-layout')));
+            const catMatch = activeCategoryFilter === 'all' || cardCat === activeCategoryFilter;
+            const poseMatch = activePoseFilter === 'all' || cardPoses === activePoseFilter;
+            const show = catMatch && poseMatch;
+            card.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
+        });
+        if (catalogEmptyState) {
+            catalogEmptyState.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
+
     categoryTabs.forEach(tab => {
         tab.addEventListener('click', () => {
-            const cat = tab.getAttribute('data-category');
+            activeCategoryFilter = tab.getAttribute('data-category') || 'all';
             categoryTabs.forEach(t => {
                 const isAct = t === tab;
                 t.classList.toggle('active', isAct);
                 t.setAttribute('aria-selected', String(isAct));
             });
-            layoutCards.forEach(card => {
-                const cardCat = card.getAttribute('data-category');
-                const show = cat === 'all' || cardCat === cat;
-                card.classList.toggle('hidden', !show);
-            });
+            applyCatalogFilters();
         });
     });
+
+    poseFilterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            activePoseFilter = btn.getAttribute('data-poses') || 'all';
+            poseFilterBtns.forEach(b => {
+                const isAct = b === btn;
+                b.classList.toggle('active', isAct);
+                b.setAttribute('aria-pressed', String(isAct));
+            });
+            applyCatalogFilters();
+        });
+    });
+
+    if (resetCatalogFiltersBtn) {
+        resetCatalogFiltersBtn.addEventListener('click', () => {
+            activeCategoryFilter = 'all';
+            activePoseFilter = 'all';
+            categoryTabs.forEach(t => {
+                const isAll = t.getAttribute('data-category') === 'all';
+                t.classList.toggle('active', isAll);
+                t.setAttribute('aria-selected', String(isAll));
+            });
+            poseFilterBtns.forEach(b => {
+                const isAll = b.getAttribute('data-poses') === 'all';
+                b.classList.toggle('active', isAll);
+                b.setAttribute('aria-pressed', String(isAll));
+            });
+            applyCatalogFilters();
+        });
+    }
 
     // Header 3-Step Stepper Navigation
     stepperItems.forEach(btn => {
@@ -1274,6 +1336,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderLivePosesStrip(-1);
             renderLiveTemplatePreview();
             updateStepperUI();
+            showStudioToast('Sesi foto dibatalkan');
         });
     }
 
@@ -1954,6 +2017,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentSessionGalleryId) {
             saveToGallery(finalCollageUrl, currentSessionGalleryId);
         }
+
+        // Instant visual save confirmation
+        downloadBtn.innerHTML = '<i data-lucide="check"></i> Foto Tersimpan!';
+        safeCreateIcons();
+        showStudioToast('Foto berhasil disimpan ke perangkatmu');
+        if (downloadBtnFeedbackTimerId !== null) clearTimeout(downloadBtnFeedbackTimerId);
+        downloadBtnFeedbackTimerId = setTimeout(() => {
+            downloadBtn.innerHTML = '<i data-lucide="download"></i> Download Foto';
+            safeCreateIcons();
+            downloadBtnFeedbackTimerId = null;
+        }, 2000);
     });
 
     function dataUrlToFile(dataUrl, filename) {
@@ -2043,6 +2117,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
+                    showStudioToast('GIF Boomerang berhasil disimpan');
                 } else {
                     alert('Gagal membuat GIF: ' + obj.error);
                 }
@@ -2200,13 +2275,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Global Escape key handler for modals and active countdown cancel
+    // Global keyboard shortcuts: Escape (close modal / cancel countdown), Space (shutter in Step 2)
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (!viewModal.classList.contains('hidden')) {
                 viewModal.classList.add('hidden');
             } else if (isCapturing) {
                 cancelCapture();
+                showStudioToast('Sesi foto dibatalkan');
+            }
+        } else if (e.code === 'Space' && activeStep === 2 && streamActive && !isCapturing && viewModal.classList.contains('hidden')) {
+            const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+            if (!['button', 'select', 'input', 'textarea', 'a'].includes(tag)) {
+                e.preventDefault();
+                captureBtn.click();
             }
         }
     });

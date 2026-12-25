@@ -219,12 +219,11 @@ input:focus-visible,
    ========================================================================== */
 .gallery-masthead {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 2rem;
-    flex-wrap: wrap;
-    padding-bottom: 1.75rem;
-    margin-bottom: 2rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.45rem;
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.85rem;
     border-bottom: 1px solid var(--line);
 }
 
@@ -253,14 +252,23 @@ input:focus-visible,
 .masthead-subtitle {
     font-size: 0.92rem;
     color: var(--ink-2);
-    max-width: 560px;
+    max-width: 600px;
+}
+
+/* Catalog Filter Toolbar: Category Tabs Left + Pose Filter Right */
+.catalog-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    flex-wrap: wrap;
 }
 
 /* Clean Minimal Category Tabs */
 .category-tabs {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
     flex-wrap: wrap;
 }
 .category-tab {
@@ -289,6 +297,59 @@ input:focus-visible,
     font-family: var(--font-mono);
     font-size: 0.68rem;
     opacity: 0.68;
+}
+
+/* Compact Right-Aligned Pose Count Filter */
+.pose-filter-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    padding: 3px 4px 3px 10px;
+    border-radius: 99px;
+}
+.pose-filter-label {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink-3);
+    margin-right: 4px;
+}
+.pose-filter-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 0.55rem;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: all var(--t);
+}
+.pose-filter-btn:hover {
+    color: var(--ink);
+    background: rgba(20, 20, 19, 0.06);
+}
+.pose-filter-btn.active {
+    background: var(--bg-surface);
+    color: var(--coral);
+    box-shadow: 0 1px 4px rgba(20, 20, 19, 0.1);
+}
+
+.catalog-empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    color: var(--ink-2);
+    font-size: 0.92rem;
 }
 
 /* Spacious Gallery Grid (Zero Box-in-Box!) */
@@ -1288,8 +1349,39 @@ input:focus-visible,
     border-radius: 6px;
 }
 
+/* Subtle Floating Studio Toast */
+.studio-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%) translateY(0);
+    z-index: 120;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: 99px;
+    background: rgba(20, 20, 19, 0.92);
+    backdrop-filter: blur(12px);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+    animation: toastIn 0.24s var(--ease) both;
+}
+.studio-toast svg {
+    width: 16px;
+    height: 16px;
+    color: #4ade80;
+    flex-shrink: 0;
+}
+@keyframes toastIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
 .app-footer {
-    padding: 1.25rem 2.25rem;
+    padding: 1.25rem 2.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--line);
     font-size: 0.76rem;
     color: var(--ink-3);
@@ -1343,12 +1435,18 @@ input:focus-visible,
 @media (max-width: 720px) {
     .booth-split-layout {
         grid-template-columns: 1fr;
+        gap: 1.1rem;
     }
+    /* On phones, keep Shutter & Controls directly under Camera Viewfinder */
+    .booth-stage-col { order: 1; }
+    .booth-controls-col { order: 2; }
+    .live-template-col { order: 3; }
     .live-template-stage {
-        min-height: 240px;
+        min-height: 200px;
+        padding: 0.65rem;
     }
     #live-template-canvas {
-        max-height: 360px;
+        max-height: 300px;
     }
 }
 
@@ -1357,27 +1455,55 @@ input:focus-visible,
     .logo-serif { font-size: 1.18rem; }
     .logo-sans { font-size: 0.72rem; letter-spacing: 0.14em; }
     .stepper-label { display: none; }
-    .main-container { padding: 1.35rem 1rem 3rem; }
+    .main-container { padding: 1.25rem 1rem 2.75rem; }
     .gallery-masthead {
         gap: 1rem;
-        padding-bottom: 1.25rem;
-        margin-bottom: 1.35rem;
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.25rem;
+    }
+    .catalog-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.65rem;
     }
     .category-tabs {
         width: 100%;
         flex-wrap: nowrap;
         overflow-x: auto;
-        padding-bottom: 0.15rem;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0.1rem;
     }
+    .category-tabs::-webkit-scrollbar { display: none; }
     .category-tab { flex-shrink: 0; }
+    .pose-filter-bar {
+        align-self: flex-start;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .pose-filter-bar::-webkit-scrollbar { display: none; }
     .layout-selection-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 1.1rem 0.8rem;
+        gap: 1.05rem 0.75rem;
     }
     .card-stage { padding: 0.75rem; border-radius: 13px; }
     .card-hover-cta { display: none; }
     .card-meta-main h3 { font-size: 0.86rem; }
     .card-sub { font-size: 0.7rem; }
-    .viewfinder-footer { flex-direction: column; align-items: stretch; }
+    .viewfinder-footer { flex-direction: column; align-items: stretch; gap: 0.75rem; }
     .vf-toggles { justify-content: flex-end; }
+    .studio-stage {
+        min-height: 40vh;
+        padding: 1rem 0.9rem 1.35rem;
+        gap: 0.9rem;
+    }
+    #compiled-preview-img,
+    #gif-preview-img {
+        max-height: 54vh;
+    }
+    .inspector-panel {
+        padding: 1.1rem;
+        border-radius: 15px;
+    }
 }

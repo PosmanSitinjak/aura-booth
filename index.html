@@ -50,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
 
-    <link rel="stylesheet" href="style.css?v=46">
+    <link rel="stylesheet" href="style.css?v=47">
 </head>
 <body>
     <!-- Minimal Editorial Header -->
@@ -99,13 +99,25 @@
                     <p class="masthead-subtitle">Klik salah satu template favoritmu untuk langsung masuk ke kamera dengan live preview serta tanggal &amp; jam foto otomatis real-time.</p>
                 </div>
 
-                <div class="category-tabs" role="tablist" aria-label="Filter kategori template">
-                    <button type="button" class="category-tab active" data-category="all" role="tab" aria-selected="true">Semua <span class="tab-count">24</span></button>
-                    <button type="button" class="category-tab" data-category="tiket" role="tab" aria-selected="false">Tiket &amp; Kartu <span class="tab-count">5</span></button>
-                    <button type="button" class="category-tab" data-category="koran" role="tab" aria-selected="false">Koran &amp; Majalah <span class="tab-count">5</span></button>
-                    <button type="button" class="category-tab" data-category="momen" role="tab" aria-selected="false">Momen &amp; Musik <span class="tab-count">4</span></button>
-                    <button type="button" class="category-tab" data-category="film" role="tab" aria-selected="false">Film &amp; Retro <span class="tab-count">5</span></button>
-                    <button type="button" class="category-tab" data-category="estetik" role="tab" aria-selected="false">Estetik &amp; Lucu <span class="tab-count">5</span></button>
+                <div class="catalog-toolbar">
+                    <div class="category-tabs" role="tablist" aria-label="Filter kategori template">
+                        <button type="button" class="category-tab active" data-category="all" role="tab" aria-selected="true">Semua <span class="tab-count">24</span></button>
+                        <button type="button" class="category-tab" data-category="tiket" role="tab" aria-selected="false">Tiket &amp; Kartu <span class="tab-count">5</span></button>
+                        <button type="button" class="category-tab" data-category="koran" role="tab" aria-selected="false">Koran &amp; Majalah <span class="tab-count">5</span></button>
+                        <button type="button" class="category-tab" data-category="momen" role="tab" aria-selected="false">Momen &amp; Musik <span class="tab-count">4</span></button>
+                        <button type="button" class="category-tab" data-category="film" role="tab" aria-selected="false">Film &amp; Retro <span class="tab-count">5</span></button>
+                        <button type="button" class="category-tab" data-category="estetik" role="tab" aria-selected="false">Estetik &amp; Lucu <span class="tab-count">5</span></button>
+                    </div>
+
+                    <div class="pose-filter-bar" id="pose-filter-bar" role="group" aria-label="Filter jumlah pose">
+                        <span class="pose-filter-label">POSE</span>
+                        <button type="button" class="pose-filter-btn active" data-poses="all" aria-pressed="true">Semua</button>
+                        <button type="button" class="pose-filter-btn" data-poses="1" aria-pressed="false">1</button>
+                        <button type="button" class="pose-filter-btn" data-poses="2" aria-pressed="false">2</button>
+                        <button type="button" class="pose-filter-btn" data-poses="3" aria-pressed="false">3</button>
+                        <button type="button" class="pose-filter-btn" data-poses="4" aria-pressed="false">4</button>
+                        <button type="button" class="pose-filter-btn" data-poses="6" aria-pressed="false">6</button>
+                    </div>
                 </div>
             </div>
 
@@ -447,6 +459,11 @@
                     </div>
                 </div>
             </div>
+
+            <div id="catalog-empty-state" class="catalog-empty-state hidden">
+                <p>Tidak ada template yang cocok dengan kombinasi kategori dan jumlah pose tersebut.</p>
+                <button type="button" id="reset-catalog-filters-btn" class="btn-outline">Tampilkan Semua Template</button>
+            </div>
         </section>
 
         <!-- ======================================================= -->
@@ -771,6 +788,12 @@
         </div>
     </div>
 
+    <!-- Subtle Floating Studio Toast Feedback -->
+    <div id="studio-toast" class="studio-toast hidden" role="status" aria-live="polite">
+        <i data-lucide="check"></i>
+        <span id="studio-toast-text">Foto berhasil disimpan</span>
+    </div>
+
     <!-- Minimal Footer -->
     <footer class="app-footer">
         <div class="footer-inner">
@@ -781,7 +804,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=69"></script>
+    <script src="app.js?v=70"></script>
     <script>
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
