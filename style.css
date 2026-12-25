@@ -719,7 +719,7 @@ body {
 .filter-preview.traditional { background: linear-gradient(135deg, #a21caf, #ea580c); filter: contrast(1.1) saturate(1.2) sepia(0.1); }
 .filter-preview.sepia { background: linear-gradient(135deg, #b45309, #78350f); filter: sepia(0.8) contrast(1.1); }
 .filter-preview.vintage { background: linear-gradient(135deg, #ca8a04, #78350f); filter: sepia(0.4) contrast(0.95) hue-rotate(-10deg); }
-.filter-preview.soft { background: linear-gradient(135deg, #0284c7, #0d9488); filter: hue-rotate(180deg) saturate(1.1); }
+.filter-preview.soft { background: linear-gradient(135deg, #fde68a, #fbcfe8); filter: brightness(1.08) contrast(0.92) saturate(0.9) sepia(0.08); }
 .filter-preview.noir { background: linear-gradient(135deg, #0f172a, #020617); filter: grayscale(1) contrast(1.5) brightness(0.85); }
 .filter-preview.vivid { background: linear-gradient(135deg, #ec4899, #f43f5e); filter: contrast(1.15) saturate(1.6); }
 

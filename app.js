@@ -548,7 +548,7 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'vintage':
                 return 'sepia(35%) contrast(90%) brightness(96%) saturate(85%) hue-rotate(-8deg)';
             case 'soft':
-                return 'saturate(110%) hue-rotate(180deg) brightness(102%) contrast(105%)';
+                return 'brightness(108%) contrast(92%) saturate(90%) sepia(8%)';
             case 'noir':
                 return 'grayscale(100%) contrast(150%) brightness(80%)';
             case 'vivid':
@@ -725,25 +725,30 @@ document.addEventListener('DOMContentLoaded', () => {
             if (activeStickerTheme === 'doraemon') {
                 activeFramePreset = 'custom';
                 customColor = '#38bdf8';
-                colorHexLabel.textContent = '#38bdf8';
+                colorHexLabel.textContent = '#38BDF8';
                 customColorInput.value = '#38bdf8';
+                framePresetBtns.forEach(b => b.classList.remove('active'));
             } else if (activeStickerTheme === 'masha') {
                 activeFramePreset = 'custom';
                 customColor = '#16a34a';
-                colorHexLabel.textContent = '#16a34a';
+                colorHexLabel.textContent = '#16A34A';
                 customColorInput.value = '#16a34a';
+                framePresetBtns.forEach(b => b.classList.remove('active'));
             } else if (activeStickerTheme === 'arcade') {
                 activeFramePreset = 'custom';
                 customColor = '#4c1d95';
-                colorHexLabel.textContent = '#4c1d95';
+                colorHexLabel.textContent = '#4C1D95';
                 customColorInput.value = '#4c1d95';
+                framePresetBtns.forEach(b => b.classList.remove('active'));
             } else if (activeStickerTheme === 'cosmic') {
                 activeFramePreset = 'custom';
                 customColor = '#7c3aed';
-                colorHexLabel.textContent = '#7c3aed';
+                colorHexLabel.textContent = '#7C3AED';
                 customColorInput.value = '#7c3aed';
+                framePresetBtns.forEach(b => b.classList.remove('active'));
             } else if (activeStickerTheme === 'girlypop') {
                 activeFramePreset = 'pink';
+                customColor = null;
                 framePresetBtns.forEach(b => {
                     if (b.getAttribute('data-frame') === 'pink') b.classList.add('active');
                     else b.classList.remove('active');
@@ -753,8 +758,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 customColor = '#f5d0fe'; // light pastel violet/pink
                 colorHexLabel.textContent = '#F5D0FE';
                 customColorInput.value = '#f5d0fe';
+                framePresetBtns.forEach(b => b.classList.remove('active'));
             } else if (activeStickerTheme === 'none') {
                 activeFramePreset = 'white';
+                customColor = null;
                 framePresetBtns.forEach(b => {
                     if (b.getAttribute('data-frame') === 'white') b.classList.add('active');
                     else b.classList.remove('active');
@@ -1007,6 +1014,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const leftX = Math.max(5, borderThickness - 23);
             const rightX = totalWidth - leftX - sprocketW;
             
+            sCtx.fillStyle = '#f1f5f9';
             for (let y = 15; y < totalHeight - 15; y += 45) {
                 sCtx.beginPath();
                 sCtx.roundRect(leftX, y, sprocketW, sprocketH, 3);
@@ -1276,7 +1284,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // 3. Draw a stamp text at the bottom
         let stampText = stampTextInput.value.trim().toUpperCase() || 'AURA BOOTH';
-        sCtx.fillStyle = ['black', 'burgundy', 'maroon'].includes(activeFramePreset) ? '#94a3b8' : '#64748b';
+        sCtx.fillStyle = isDarkFrameBackground(false) ? '#cbd5e1' : '#475569';
         sCtx.font = 'bold 14px "Syne", "Outfit", sans-serif';
         sCtx.textAlign = 'center';
         sCtx.letterSpacing = '0.15em';
@@ -1501,10 +1509,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const p3 = photoCoords[2];
                 sCtx.fillText('✨', p3.x + p3.w - margin - fontSize1/2, p3.y + margin + fontSize1/2);
             }
-        } else if (activeStickerTheme === 'mofusand') {
-            sCtx.fillText('🐱', p1.x + margin + fontSize1/2, p1.y + margin + fontSize1/2);
-            const pLast = photoCoords[photoCoords.length - 1];
-            sCtx.fillText('🐾', pLast.x + pLast.w - margin - fontSize1/2, pLast.y + pLast.h - margin - fontSize1/2);
         } else {
             const emojiMap = {
                 doraemon: ['🐱', '🚁', '🔔', '🍩'],
@@ -1551,16 +1555,49 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const imgData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
                     const data = imgData.data;
-                    
-                    // Turn solid white/light background to transparent
-                    for (let i = 0; i < data.length; i += 4) {
-                        const r = data[i];
-                        const g = data[i+1];
-                        const b = data[i+2];
-                        // Slightly relaxed threshold to remove anti-aliasing white halos cleanly
-                        if (r > 232 && g > 232 && b > 232) {
-                            data[i+3] = 0; // alpha = 0
+                    const width = tempCanvas.width;
+                    const height = tempCanvas.height;
+                    const totalPixels = width * height;
+                    const visited = new Uint8Array(totalPixels);
+                    const queue = new Int32Array(totalPixels);
+                    let head = 0;
+                    let tail = 0;
+
+                    const isBgWhite = (idx) => {
+                        const o = idx * 4;
+                        return data[o] > 235 && data[o + 1] > 235 && data[o + 2] > 235;
+                    };
+
+                    const enqueue = (x, y) => {
+                        const idx = y * width + x;
+                        if (visited[idx]) return;
+                        visited[idx] = 1;
+                        if (isBgWhite(idx)) {
+                            queue[tail++] = idx;
                         }
+                    };
+
+                    // Seed BFS flood-fill from all four outer borders so white pixels
+                    // INSIDE sticker outlines (eyes, faces, clothes) remain opaque.
+                    for (let x = 0; x < width; x++) {
+                        enqueue(x, 0);
+                        enqueue(x, height - 1);
+                    }
+                    for (let y = 1; y < height - 1; y++) {
+                        enqueue(0, y);
+                        enqueue(width - 1, y);
+                    }
+
+                    while (head < tail) {
+                        const idx = queue[head++];
+                        data[idx * 4 + 3] = 0;
+                        const x = idx % width;
+                        const y = (idx - x) / width;
+
+                        if (x > 0) enqueue(x - 1, y);
+                        if (x < width - 1) enqueue(x + 1, y);
+                        if (y > 0) enqueue(x, y - 1);
+                        if (y < height - 1) enqueue(x, y + 1);
                     }
                     tempCtx.putImageData(imgData, 0, 0);
                     
@@ -1609,25 +1646,45 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function drawFrameBackground(sCtx, w, h) {
+    function getActiveFrameBgHex() {
         if (activeFramePreset === 'custom' && customColor) {
-            sCtx.fillStyle = customColor;
-        } else {
-            // Colors from picker presets
-            switch(activeFramePreset) {
-                case 'black': sCtx.fillStyle = '#121212'; break;
-                case 'pink': sCtx.fillStyle = '#ffd3e8'; break;
-                case 'green': sCtx.fillStyle = '#dcfce7'; break;
-                case 'blue': sCtx.fillStyle = '#d3e5ff'; break;
-                case 'yellow': sCtx.fillStyle = '#fef08a'; break;
-                case 'purple': sCtx.fillStyle = '#f3e8ff'; break;
-                case 'maroon': sCtx.fillStyle = '#991b1b'; break;
-                case 'burgundy': sCtx.fillStyle = '#800020'; break;
-                case 'white':
-                default:
-                    sCtx.fillStyle = '#ffffff';
-            }
+            return customColor;
         }
+        switch (activeFramePreset) {
+            case 'black': return '#121212';
+            case 'pink': return '#ffd3e8';
+            case 'green': return '#dcfce7';
+            case 'blue': return '#d3e5ff';
+            case 'yellow': return '#fef08a';
+            case 'purple': return '#f3e8ff';
+            case 'maroon': return '#991b1b';
+            case 'burgundy': return '#800020';
+            case 'white':
+            default:
+                return '#ffffff';
+        }
+    }
+
+    function isDarkColor(hex) {
+        if (typeof hex !== 'string') return false;
+        const clean = hex.replace('#', '');
+        if (clean.length !== 6) return false;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        return brightness < 145;
+    }
+
+    function isDarkFrameBackground(includeLayout = true) {
+        if (includeLayout && activeLayout === 'filmstrip') return true;
+        if (activePattern === 'stars') return true;
+        if (activePattern === 'rainbow' || activePattern === 'sunset') return false;
+        return isDarkColor(getActiveFrameBgHex());
+    }
+
+    function drawFrameBackground(sCtx, w, h) {
+        sCtx.fillStyle = getActiveFrameBgHex();
         sCtx.fillRect(0, 0, w, h);
 
         // Draw Pattern Overlay
@@ -1677,7 +1734,10 @@ document.addEventListener('DOMContentLoaded', () => {
             sCtx.fillStyle = grad;
             sCtx.fillRect(0, 0, w, h);
         } else if (activePattern === 'stars') {
-            sCtx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            // Night sky backdrop so yellow/white stars are always visible (matches swatch preview)
+            sCtx.fillStyle = '#0f172a';
+            sCtx.fillRect(0, 0, w, h);
+            sCtx.fillStyle = 'rgba(254, 240, 138, 0.85)';
             // Draw deterministic starry pattern
             for (let i = 0; i < 60; i++) {
                 const x = (i * 137 + 59) % w;
@@ -1691,11 +1751,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function drawStamp(sCtx, w, y, text, hasDate) {
-        let textColor = '#0f172a'; // dark theme text
-        const darkBgs = ['black', 'maroon', 'burgundy'];
-        if (darkBgs.includes(activeFramePreset)) {
-            textColor = '#f8fafc';
-        }
+        const darkBg = isDarkFrameBackground(true);
+        const textColor = darkBg ? '#f8fafc' : '#0f172a';
         
         sCtx.fillStyle = textColor;
         sCtx.textAlign = 'center';
@@ -1708,7 +1765,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const today = new Date();
             const dateStr = `${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getDate().toString().padStart(2, '0')}/${today.getFullYear()}`;
             sCtx.font = '500 13px "Outfit", sans-serif';
-            sCtx.fillStyle = darkBgs.includes(activeFramePreset) ? '#94a3b8' : '#64748b';
+            sCtx.fillStyle = darkBg ? '#cbd5e1' : '#475569';
             sCtx.fillText(dateStr, w / 2, y + 25);
         }
     }
@@ -1970,6 +2027,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Saved Gallery Management ---
     function saveToGallery(imgDataUrl, id) {
+        if (!document.getElementById('gallery-grid')) return;
         let gallery = [];
         try {
             const saved = localStorage.getItem('aura_booth_gallery');
@@ -1998,7 +2056,11 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('Storage full, clearing oldest items:', e);
             if (gallery.length > 3) {
                 gallery = gallery.slice(0, 6);
-                localStorage.setItem('aura_booth_gallery', JSON.stringify(gallery));
+                try {
+                    localStorage.setItem('aura_booth_gallery', JSON.stringify(gallery));
+                } catch (retryErr) {
+                    console.warn('Unable to save gallery after trim:', retryErr);
+                }
             }
         }
         
@@ -2134,7 +2196,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Startups Setup ---
     renderGallery();
-    preloadThemeImages();
+    // Sticker theme sprites are lazy-loaded in getThemeImage() when a user selects a theme
+    // to save initial bandwidth and avoid blocking the main thread on page load.
     
     // No automatic camera query at startup to prevent rendering loop termination.
     // Camera is activated dynamically in Step 2.

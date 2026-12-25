@@ -42,12 +42,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
     
-    <!-- Lucide Icons (CDN) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Gifshot Library (CDN) -->
-    <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js"></script>
+    <!-- Lucide Icons (CDN - pinned with SRI) -->
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <!-- Gifshot Library (CDN - pinned with SRI) -->
+    <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
     
-    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
     <div class="glow-bg"></div>
@@ -580,10 +580,12 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=40"></script>
+    <script src="app.js?v=41"></script>
     <script>
         // Init Lucide icon elements
-        lucide.createIcons();
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
     </script>
 </body>
 </html>
