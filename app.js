@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const colorHexLabel = document.getElementById('color-hex-label');
     const frameColorGroup = document.getElementById('frame-color-group');
     const framePatternGroup = document.getElementById('frame-pattern-group');
+    const stickerThemeGroup = document.getElementById('sticker-theme-group');
     const fixedBgNote = document.getElementById('fixed-bg-note');
     
     const uploadTriggerBtn = document.getElementById('upload-trigger-btn');
@@ -110,6 +111,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeStickerTheme = 'none';
     let themeImages = { doraemon: null, masha: null, arcade: null, cosmic: null, girlypop: null, sanrio: null };
     const themeLoadingPromises = {};
+    const templateImages = {};
+    const templateLoadingPromises = {};
 
     // --- Shared Helpers ---
     function safeCreateIcons() {
@@ -151,17 +154,182 @@ document.addEventListener('DOMContentLoaded', () => {
         grid2x2:    { label: 'Square 2x2 (4 Foto)',   count: 4, cols: 2, rows: 2, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48 },
         layout9cut: { label: '9-Cut Grid (9 Foto)',   count: 9, cols: 3, rows: 3, photoWidth: 280, photoHeight: 210, bottomSpacing: 90,  stampOffset: 48 },
         layout2h:   { label: 'Double Wide (2 Foto)',  count: 2, cols: 2, rows: 1, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true },
-        cinema:     { label: 'Cinema Wide (1 Foto)',  count: 1, cols: 1, rows: 1, photoWidth: 600, photoHeight: 338, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true }
+        cinema:     { label: 'Cinema Wide (1 Foto)',  count: 1, cols: 1, rows: 1, photoWidth: 600, photoHeight: 338, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true },
+
+        // Custom Aura Booth Photo Templates (alpha-cutout PNG overlays drawn over user photos)
+        tpl_about_you: {
+            label: 'About You — Koran (1 Foto)',
+            count: 1,
+            fileSlug: 'about_you',
+            overlaySrc: 'assets/templates/tpl_about_you.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 43, y: 293, w: 596, h: 310 }
+            ]
+        },
+        tpl_best_time: {
+            label: 'Best Time — Koran (3 Foto)',
+            count: 3,
+            fileSlug: 'best_time',
+            overlaySrc: 'assets/templates/tpl_best_time.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 47, y: 313, w: 443, h: 312 },
+                { x: 193, y: 711, w: 217, h: 218 },
+                { x: 422, y: 711, w: 217, h: 218 }
+            ]
+        },
+        tpl_maroon_stamp: {
+            label: 'Maroon Stamp (4 Foto)',
+            count: 4,
+            fileSlug: 'maroon_stamp',
+            overlaySrc: 'assets/templates/tpl_maroon_stamp.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 370,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 56, y: 164, w: 259, h: 164 },
+                { x: 56, y: 348, w: 259, h: 164 },
+                { x: 56, y: 533, w: 259, h: 164 },
+                { x: 56, y: 717, w: 259, h: 164 }
+            ]
+        },
+        tpl_archive: {
+            label: 'Archive Memory (3 Foto)',
+            count: 3,
+            fileSlug: 'archive_memory',
+            overlaySrc: 'assets/templates/tpl_archive.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 357,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 46, y: 119, w: 265, h: 233 },
+                { x: 46, y: 365, w: 265, h: 233 },
+                { x: 46, y: 612, w: 265, h: 233 }
+            ]
+        },
+        tpl_crimson_film: {
+            label: 'Crimson Film (3 Foto)',
+            count: 3,
+            fileSlug: 'crimson_film',
+            overlaySrc: 'assets/templates/tpl_crimson_film.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 363,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 69, y: 58, w: 231, h: 265 },
+                { x: 64, y: 318, w: 242, h: 289 },
+                { x: 53, y: 587, w: 246, h: 308 }
+            ]
+        },
+        tpl_memories: {
+            label: 'Memories Ticket (3 Foto)',
+            count: 3,
+            fileSlug: 'memories_ticket',
+            overlaySrc: 'assets/templates/tpl_memories.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 307,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 32, y: 223, w: 242, h: 185 },
+                { x: 32, y: 416, w: 242, h: 185 },
+                { x: 33, y: 609, w: 241, h: 185 }
+            ]
+        },
+        tpl_night_movie: {
+            label: 'Night Movie (6 Foto)',
+            count: 6,
+            fileSlug: 'night_movie',
+            overlaySrc: 'assets/templates/tpl_night_movie.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 683,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 43, y: 216, w: 268, h: 194 },
+                { x: 43, y: 422, w: 268, h: 208 },
+                { x: 43, y: 642, w: 268, h: 208 },
+                { x: 378, y: 216, w: 268, h: 193 },
+                { x: 378, y: 422, w: 269, h: 208 },
+                { x: 378, y: 642, w: 269, h: 208 }
+            ]
+        }
     };
 
     function getLayoutConfig(layout) {
         return LAYOUT_CONFIGS[layout] || LAYOUT_CONFIGS.collage;
     }
 
+    function getTemplateImage(layoutKey) {
+        const cfg = LAYOUT_CONFIGS[layoutKey];
+        if (!cfg || !cfg.overlaySrc) return Promise.resolve(null);
+        if (templateImages[layoutKey]) return Promise.resolve(templateImages[layoutKey]);
+        if (templateLoadingPromises[layoutKey]) return templateLoadingPromises[layoutKey];
+
+        const promise = new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                templateImages[layoutKey] = img;
+                resolve(img);
+            };
+            img.onerror = (err) => {
+                console.error('Gagal memuat overlay template ' + layoutKey + ':', err);
+                resolve(null);
+            };
+            img.src = cfg.overlaySrc;
+        }).finally(() => {
+            delete templateLoadingPromises[layoutKey];
+        });
+
+        templateLoadingPromises[layoutKey] = promise;
+        return promise;
+    }
+
+    async function ensureActiveTemplateLoaded() {
+        const cfg = getLayoutConfig(activeLayout);
+        if (!cfg.overlaySrc) return;
+        if (templateImages[activeLayout]) return;
+        await getTemplateImage(activeLayout);
+        refreshEditorPreview();
+    }
+
     function buildLayoutGeometry(layout, borderThickness, radius) {
         const cfg = getLayoutConfig(layout);
+        if (Array.isArray(cfg.slots) && cfg.width && cfg.height) {
+            const scale = cfg.outputScale || 1;
+            return {
+                width: Math.round(cfg.width * scale),
+                height: Math.round(cfg.height * scale),
+                scale,
+                slots: cfg.slots.map(s => ({
+                    x: s.x * scale,
+                    y: s.y * scale,
+                    w: s.w * scale,
+                    h: s.h * scale
+                })),
+                stampY: null,
+                cfg
+            };
+        }
         if (typeof cfg.build === 'function') {
-            return { ...cfg.build(borderThickness, radius), cfg };
+            return { ...cfg.build(borderThickness, radius), scale: 1, cfg };
         }
         const gap = borderThickness;
         const width = (cfg.cols * cfg.photoWidth) + ((cfg.cols + 1) * gap);
@@ -181,6 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
             width,
             height,
+            scale: 1,
             slots,
             stampY: height - cfg.stampOffset,
             cfg
@@ -216,9 +385,16 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateEditorLayoutUI() {
         const cfg = getLayoutConfig(activeLayout);
         const isFixed = Boolean(cfg.fixedBackground);
+        const isTemplate = Boolean(cfg.overlaySrc);
         if (frameColorGroup) frameColorGroup.classList.toggle('is-disabled', isFixed);
         if (framePatternGroup) framePatternGroup.classList.toggle('is-disabled', isFixed);
-        if (fixedBgNote) fixedBgNote.classList.toggle('hidden', !isFixed);
+        if (stickerThemeGroup) stickerThemeGroup.classList.toggle('is-disabled', isTemplate);
+        if (fixedBgNote) {
+            fixedBgNote.classList.toggle('hidden', !isFixed);
+            fixedBgNote.textContent = isTemplate
+                ? 'Template ini memiliki desain bingkai tetap (siap pakai). Kamu masih bisa memilih filter foto di langkah kamera atau langsung mengunduh hasilnya.'
+                : 'Layout ini menggunakan desain latar film tetap, sehingga pilihan warna dan motif frame dinonaktifkan.';
+        }
         updateGifButtonState();
     }
 
@@ -325,13 +501,17 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (stepNum === 2) {
             step2.classList.add('active');
             updateLayoutDetails();
+            if (getLayoutConfig(activeLayout).overlaySrc) {
+                getTemplateImage(activeLayout);
+            }
             startCamera();
         } else if (stepNum === 3) {
             step3.classList.add('active');
             stopCamera();
             updateEditorLayoutUI();
-            // Trigger compile for the editor view
+            // Trigger compile for the editor view & lazy-load overlay template if needed
             refreshEditorPreview();
+            ensureActiveTemplateLoaded();
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1076,24 +1256,32 @@ document.addEventListener('DOMContentLoaded', () => {
             stampText = activeLayout === 'filmstrip' ? 'KODAK FILM' : 'AURA BOOTH';
         }
         
-        const { width: totalWidth, height: totalHeight, slots, stampY, cfg } = buildLayoutGeometry(activeLayout, borderThickness, defaultRadius);
+        const { width: totalWidth, height: totalHeight, scale = 1, slots, stampY, cfg } = buildLayoutGeometry(activeLayout, borderThickness, defaultRadius);
         stripCanvas.width = totalWidth;
         stripCanvas.height = totalHeight;
 
-        if (typeof cfg.drawBackground === 'function') {
+        const isOverlayTemplate = Boolean(cfg.overlaySrc);
+        if (isOverlayTemplate) {
+            // Solid white base prevents dark edge bleed on JPEG export
+            sCtx.fillStyle = '#ffffff';
+            sCtx.fillRect(0, 0, totalWidth, totalHeight);
+        } else if (typeof cfg.drawBackground === 'function') {
             cfg.drawBackground(sCtx, totalWidth, totalHeight, borderThickness, slots);
         } else {
             drawFrameBackground(sCtx, totalWidth, totalHeight);
         }
 
+        const bleed = isOverlayTemplate ? Math.ceil(2 * scale) : 0;
         slots.forEach((slot, i) => {
             const frame = frames[i];
             if (!frame) return;
             sCtx.save();
-            sCtx.beginPath();
-            sCtx.roundRect(slot.x, slot.y, slot.w, slot.h, slot.radius ?? defaultRadius);
-            sCtx.clip();
-            drawImageCover(sCtx, frame, slot.x, slot.y, slot.w, slot.h);
+            if (!isOverlayTemplate) {
+                sCtx.beginPath();
+                sCtx.roundRect(slot.x, slot.y, slot.w, slot.h, slot.radius ?? defaultRadius);
+                sCtx.clip();
+            }
+            drawImageCover(sCtx, frame, slot.x - bleed, slot.y - bleed, slot.w + (bleed * 2), slot.h + (bleed * 2));
             sCtx.restore();
         });
 
@@ -1102,13 +1290,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         // Draw Stickers Theme Overlays (respect layout flag for custom templates)
-        if (activeStickerTheme !== 'none' && cfg.allowDecorations !== false) {
+        if (!isOverlayTemplate && activeStickerTheme !== 'none' && cfg.allowDecorations !== false) {
             drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, slots, cfg);
         }
         
-        // Overlay built-in template PNG if configured on the layout
-        if (cfg.overlayImage) {
-            sCtx.drawImage(cfg.overlayImage, 0, 0, totalWidth, totalHeight);
+        // Overlay built-in template PNG on top so corners, brackets, and tilted film masks stay sharp
+        const templateOverlayImg = cfg.overlayImage || (isOverlayTemplate ? templateImages[activeLayout] : null);
+        if (templateOverlayImg) {
+            sCtx.drawImage(templateOverlayImg, 0, 0, totalWidth, totalHeight);
         }
         
         // Overlay custom transparent PNG design if uploaded
@@ -1784,15 +1973,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'jpg';
     }
 
+    function getDownloadBaseName() {
+        const cfg = getLayoutConfig(activeLayout);
+        if (cfg.fileSlug) return `aura_booth_${cfg.fileSlug}`;
+        return stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
+    }
+
     // --- Action Button triggers ---
     downloadBtn.addEventListener('click', async () => {
+        await ensureActiveTemplateLoaded();
         await ensureActiveThemeLoaded();
         const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
         const ext = getExtensionFromDataUrl(finalCollageUrl);
         
         const link = document.createElement('a');
-        const stampStr = stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
-        link.download = `${stampStr}_${Date.now()}.${ext}`;
+        link.download = `${getDownloadBaseName()}_${Date.now()}.${ext}`;
         link.href = finalCollageUrl;
         document.body.appendChild(link);
         link.click();
@@ -1830,11 +2025,11 @@ document.addEventListener('DOMContentLoaded', () => {
         shareBtn.addEventListener('click', async () => {
             if (!compiledPreviewImg.src) return;
             try {
+                await ensureActiveTemplateLoaded();
                 await ensureActiveThemeLoaded();
                 const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
                 const ext = getExtensionFromDataUrl(finalCollageUrl);
-                const stampStr = stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
-                const file = dataUrlToFile(finalCollageUrl, `${stampStr}_${Date.now()}.${ext}`);
+                const file = dataUrlToFile(finalCollageUrl, `${getDownloadBaseName()}_${Date.now()}.${ext}`);
                 await navigator.share({
                     title: 'AURA BOOTH',
                     text: 'Lihat hasil foto stripku dari AURA BOOTH!',

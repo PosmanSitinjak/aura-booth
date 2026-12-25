@@ -50,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
     
-    <link rel="stylesheet" href="style.css?v=24">
+    <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
     <div class="glow-bg"></div>
@@ -69,7 +69,88 @@
         <section id="step-1" class="step-view active">
             <div class="step-header">
                 <h2 class="step-title">Pilih Layout Favoritmu</h2>
-                <p class="step-subtitle">Pilih model foto strip atau grid untuk sesi fotomu. Tersedia berbagai gaya dan jumlah pose.</p>
+                <p class="step-subtitle">Pilih template estetik siap pakai atau layout klasik untuk sesi fotomu. Tersedia berbagai gaya dan jumlah pose.</p>
+            </div>
+
+            <div class="layout-group-header">
+                <h3 class="layout-group-title">Template Estetik</h3>
+                <span class="layout-group-badge">BARU</span>
+            </div>
+
+            <div class="layout-selection-grid template-selection-grid">
+                <div class="layout-card template-card" data-layout="tpl_about_you" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template About You Koran: 1 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_about_you.jpg" alt="Preview Template About You Koran" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>About You</h3>
+                        <p>1 Pose • Koran</p>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_best_time" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template Best Time Koran: 3 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_best_time.jpg" alt="Preview Template Best Time Koran" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>Best Time</h3>
+                        <p>3 Pose • Koran</p>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_maroon_stamp" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template Maroon Stamp: 4 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_maroon_stamp.jpg" alt="Preview Template Maroon Stamp" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>Maroon Stamp</h3>
+                        <p>4 Pose • Prangko</p>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_archive" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template Archive Memory: 3 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_archive.jpg" alt="Preview Template Archive Memory" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>Archive Memory</h3>
+                        <p>3 Pose • Dark Strip</p>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_crimson_film" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template Crimson Film: 3 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_crimson_film.jpg" alt="Preview Template Crimson Film" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>Crimson Film</h3>
+                        <p>3 Pose • Film Miring</p>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_memories" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template Memories Ticket: 3 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_memories.jpg" alt="Preview Template Memories Ticket" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>Memories Ticket</h3>
+                        <p>3 Pose • Tiket Putih</p>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_night_movie" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Template Night Movie: 6 Pose">
+                    <div class="layout-card-preview template-card-preview">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_night_movie.jpg" alt="Preview Template Night Movie" loading="lazy">
+                    </div>
+                    <div class="layout-card-info">
+                        <h3>Night Movie</h3>
+                        <p>6 Pose • Tiket Bioskop</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layout-group-header">
+                <h3 class="layout-group-title">Layout Klasik</h3>
             </div>
             
             <div class="layout-selection-grid">
@@ -467,7 +548,7 @@
                     </div>
 
                         <!-- Interactive Sticker Lab Selector -->
-                        <div class="customizer-group">
+                        <div class="customizer-group" id="sticker-theme-group">
                             <label class="group-label">Tema Stiker Instan</label>
                             <div class="sticker-themes-grid">
                                 <button class="sticker-theme-btn active" data-theme="none">Tanpa Stiker</button>
@@ -616,7 +697,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=43"></script>
+    <script src="app.js?v=44"></script>
     <script>
         // Init Lucide icon elements
         if (typeof lucide !== 'undefined') {
