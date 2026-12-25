@@ -28,6 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const photoCountBadge = document.getElementById('photo-count-badge');
     const livePosesStrip = document.getElementById('live-poses-strip');
     const livePosesCounter = document.getElementById('live-poses-counter');
+    const liveTemplateCanvas = document.getElementById('live-template-canvas');
+    const liveTemplateSlotLabel = document.getElementById('live-template-slot-label');
     const countdownDurationSelect = document.getElementById('countdown-duration');
     const countdownSegBtns = document.querySelectorAll('.seg-btn[data-countdown]');
     const cameraSelect = document.getElementById('camera-select');
@@ -101,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let streamActive = false;
     let activeFilter = 'normal';
     const initialActiveCard = document.querySelector('.layout-card.active');
-    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_about_you';
+    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_daily_times';
     let activeFramePreset = 'white';
     let activePattern = 'none';
     let isCapturing = false;
@@ -109,6 +111,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let captureSessionId = 0;
     let renderLoopId = null;
     let cameraRequestId = 0;
+    let liveTemplateFrameTick = 0;
+    let liveTargetSlotIndex = 0;
     
     let audioCtx = null;
     let soundEnabled = true;
@@ -169,6 +173,52 @@ document.addEventListener('DOMContentLoaded', () => {
         cinema:     { label: 'Cinema Wide (1 Foto)',  count: 1, cols: 1, rows: 1, photoWidth: 600, photoHeight: 338, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true },
 
         // Custom Aura Booth Photo Templates (alpha-cutout PNG overlays drawn over user photos)
+        tpl_daily_times: {
+            label: 'The Aura Times — Koran (4 Foto)',
+            count: 4,
+            fileSlug: 'daily_times',
+            overlaySrc: 'assets/templates/tpl_daily_times.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 48, y: 304, w: 284, h: 224 },
+                { x: 350, y: 304, w: 284, h: 224 },
+                { x: 48, y: 546, w: 284, h: 224 },
+                { x: 350, y: 546, w: 284, h: 224 }
+            ]
+        },
+        tpl_breaking_news: {
+            label: 'Aura Post — Tabloid (2 Foto)',
+            count: 2,
+            fileSlug: 'aura_post',
+            overlaySrc: 'assets/templates/tpl_breaking_news.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 48, y: 290, w: 586, h: 292 },
+                { x: 48, y: 606, w: 586, h: 292 }
+            ]
+        },
+        tpl_magazine: {
+            label: 'Aura Magazine — Cover (1 Foto)',
+            count: 1,
+            fileSlug: 'aura_magazine',
+            overlaySrc: 'assets/templates/tpl_magazine.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 32, y: 32, w: 618, h: 960 }
+            ]
+        },
         tpl_about_you: {
             label: 'About You — Koran (1 Foto)',
             count: 1,
@@ -197,6 +247,55 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 47, y: 313, w: 443, h: 312 },
                 { x: 193, y: 711, w: 217, h: 218 },
                 { x: 422, y: 711, w: 217, h: 218 }
+            ]
+        },
+        tpl_receipt: {
+            label: 'Studio Receipt — Struk (3 Foto)',
+            count: 3,
+            fileSlug: 'studio_receipt',
+            overlaySrc: 'assets/templates/tpl_receipt.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 360,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 38, y: 178, w: 284, h: 200 },
+                { x: 38, y: 394, w: 284, h: 200 },
+                { x: 38, y: 610, w: 284, h: 200 }
+            ]
+        },
+        tpl_y2k_cam: {
+            label: 'Y2K Digicam (4 Foto)',
+            count: 4,
+            fileSlug: 'y2k_digicam',
+            overlaySrc: 'assets/templates/tpl_y2k_cam.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 42, y: 124, w: 284, h: 186 },
+                { x: 42, y: 326, w: 284, h: 186 },
+                { x: 42, y: 528, w: 284, h: 186 },
+                { x: 42, y: 730, w: 284, h: 186 }
+            ]
+        },
+        tpl_love_letter: {
+            label: 'Yours Truly — Postcard (3 Foto)',
+            count: 3,
+            fileSlug: 'yours_truly',
+            overlaySrc: 'assets/templates/tpl_love_letter.png',
+            fixedBackground: true,
+            allowDecorations: false,
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 42, y: 166, w: 284, h: 208 },
+                { x: 42, y: 394, w: 284, h: 208 },
+                { x: 42, y: 622, w: 284, h: 208 }
             ]
         },
         tpl_maroon_stamp: {
@@ -596,10 +695,14 @@ document.addEventListener('DOMContentLoaded', () => {
             stopCamera();
         } else if (stepNum === 2) {
             step2.classList.add('active');
+            liveTargetSlotIndex = 0;
             updateLayoutDetails();
             renderLivePosesStrip(-1);
+            renderLiveTemplatePreview();
             if (getLayoutConfig(activeLayout).overlaySrc) {
-                getTemplateImage(activeLayout);
+                getTemplateImage(activeLayout).then(() => {
+                    if (activeStep === 2) renderLiveTemplatePreview();
+                });
             }
             startCamera();
         } else if (stepNum === 3) {
@@ -957,7 +1060,9 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelCaptureBtn.addEventListener('click', () => {
             cancelCapture();
             capturedFrames = [];
+            liveTargetSlotIndex = 0;
             renderLivePosesStrip(-1);
+            renderLiveTemplatePreview();
             updateStepperUI();
         });
     }
@@ -1063,7 +1168,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Render loop apply webcam filter real-time
+    // Render loop apply webcam filter real-time + live template slot preview
     function renderLoop() {
         if (!streamActive || activeStep !== 2) {
             renderLoopId = null;
@@ -1075,8 +1180,42 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Aspect ratio cover cropping logic to prevent squishing (especially on mobile portrait cameras)
         drawImageCover(ctx, video, 0, 0, canvas.width, canvas.height);
+
+        // Refresh live template preview canvas at ~30fps so chosen template shows live video inside active slot
+        liveTemplateFrameTick++;
+        if (liveTemplateFrameTick % 2 === 0) {
+            renderLiveTemplatePreview();
+        }
         
         renderLoopId = requestAnimationFrame(renderLoop);
+    }
+
+    function renderLiveTemplatePreview() {
+        if (!liveTemplateCanvas) return;
+        const total = getPhotoCount(activeLayout);
+        const showFrames = isCapturing || capturedFrames.length === total;
+        const activeFrames = showFrames ? capturedFrames : [];
+        const liveIdx = isCapturing
+            ? Math.min(liveTargetSlotIndex, total - 1)
+            : (showFrames ? -1 : 0);
+
+        if (liveTemplateSlotLabel) {
+            if (showFrames && !isCapturing) {
+                liveTemplateSlotLabel.textContent = `${total} / ${total} SELESAI`;
+            } else {
+                const slotNum = Math.min((liveIdx >= 0 ? liveIdx : 0) + 1, total);
+                liveTemplateSlotLabel.textContent = `SLOT ${String(slotNum).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+            }
+        }
+
+        renderCollageToCanvas(activeFrames, {
+            targetCanvas: liveTemplateCanvas,
+            maxWidth: 340,
+            maxHeight: 520,
+            liveVideoSlotIndex: (streamActive && video.readyState >= 2) ? liveIdx : -1,
+            showPlaceholders: true,
+            skipGrain: true
+        });
     }
 
     function getCanvasFilterString(filter) {
@@ -1111,7 +1250,9 @@ document.addEventListener('DOMContentLoaded', () => {
         editorFilterPills.forEach(p => {
             p.classList.toggle('active', p.getAttribute('data-filter') === activeFilter);
         });
-        if (activeStep === 3 && capturedFrames.length > 0) {
+        if (activeStep === 2) {
+            renderLiveTemplatePreview();
+        } else if (activeStep === 3 && capturedFrames.length > 0) {
             refreshEditorPreview();
         }
     }
@@ -1133,7 +1274,9 @@ document.addEventListener('DOMContentLoaded', () => {
             cancelCaptureBtn.classList.remove('hidden');
         }
         capturedFrames = [];
+        liveTargetSlotIndex = 0;
         renderLivePosesStrip(0);
+        renderLiveTemplatePreview();
         
         initAudio();
         
@@ -1144,7 +1287,9 @@ document.addEventListener('DOMContentLoaded', () => {
         
         for (let i = 0; i < photoCount; i++) {
             if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
+            liveTargetSlotIndex = i;
             renderLivePosesStrip(i);
+            renderLiveTemplatePreview();
             indicatorText.textContent = `Mengambil Foto ${i + 1}/${photoCount}`;
             
             // Countdown beep loop
@@ -1181,7 +1326,9 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const frame = captureFrameFromVideo();
             capturedFrames.push(frame);
+            liveTargetSlotIndex = i + 1;
             renderLivePosesStrip(i + 1);
+            renderLiveTemplatePreview();
             
             await delay(400);
             if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
@@ -1398,11 +1545,8 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshEditorPreview();
     });
 
-    // --- Stitching Collage Creator (Declarative, Template-Ready Engine) ---
-    function compileCollage(frames) {
-        const stripCanvas = document.createElement('canvas');
-        const sCtx = stripCanvas.getContext('2d');
-        
+    // --- Unified Collage & Template Renderer (powers Step 2 Live Preview, Step 3 Export, and Template GIF!) ---
+    function renderCollageToCanvas(frames, options = {}) {
         const borderThickness = parseInt(borderThicknessInput.value) || 26;
         const radius = parseInt(cornerRadiusInput.value);
         const defaultRadius = Number.isNaN(radius) ? 8 : radius;
@@ -1411,14 +1555,36 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!stampText) {
             stampText = activeLayout === 'filmstrip' ? 'KODAK FILM' : 'AURA BOOTH';
         }
-        
+
         const { width: totalWidth, height: totalHeight, scale = 1, slots, stampY, cfg } = buildLayoutGeometry(activeLayout, borderThickness, defaultRadius);
-        stripCanvas.width = totalWidth;
-        stripCanvas.height = totalHeight;
+
+        // Compute optional downscale (for Step 2 live preview or fast crisp GIFs)
+        let drawScale = 1;
+        if (options.maxWidth || options.maxHeight) {
+            const sx = options.maxWidth ? options.maxWidth / totalWidth : 1;
+            const sy = options.maxHeight ? options.maxHeight / totalHeight : 1;
+            drawScale = Math.min(1, sx, sy);
+        }
+        let outW = options.targetWidth || Math.max(2, Math.round(totalWidth * drawScale));
+        let outH = options.targetHeight || Math.max(2, Math.round(totalHeight * drawScale));
+        if (options.evenDimensions) {
+            outW = Math.max(2, Math.round(outW / 2) * 2);
+            outH = Math.max(2, Math.round(outH / 2) * 2);
+        }
+        const scaleX = outW / totalWidth;
+        const scaleY = outH / totalHeight;
+
+        const stripCanvas = options.targetCanvas || document.createElement('canvas');
+        if (stripCanvas.width !== outW) stripCanvas.width = outW;
+        if (stripCanvas.height !== outH) stripCanvas.height = outH;
+        const sCtx = stripCanvas.getContext('2d');
+
+        sCtx.save();
+        sCtx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
         const isOverlayTemplate = Boolean(cfg.overlaySrc);
         if (isOverlayTemplate) {
-            // Solid white base prevents dark edge bleed on JPEG export
+            // Solid white base prevents dark edge bleed on JPEG/GIF export
             sCtx.fillStyle = '#ffffff';
             sCtx.fillRect(0, 0, totalWidth, totalHeight);
         } else if (typeof cfg.drawBackground === 'function') {
@@ -1429,43 +1595,98 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const bleed = isOverlayTemplate ? Math.ceil(2 * scale) : 0;
         const filterStr = getCanvasFilterString(activeFilter);
+        const liveSlot = typeof options.liveVideoSlotIndex === 'number' ? options.liveVideoSlotIndex : -1;
+
         slots.forEach((slot, i) => {
             const frame = frames[i];
-            if (!frame) return;
+            const isLiveHere = !frame && i === liveSlot && streamActive && video.readyState >= 2;
+            const dx = slot.x - bleed;
+            const dy = slot.y - bleed;
+            const dw = slot.w + (bleed * 2);
+            const dh = slot.h + (bleed * 2);
+
             sCtx.save();
             if (!isOverlayTemplate) {
                 sCtx.beginPath();
                 sCtx.roundRect(slot.x, slot.y, slot.w, slot.h, slot.radius ?? defaultRadius);
                 sCtx.clip();
             }
-            sCtx.filter = filterStr;
-            drawImageCover(sCtx, frame, slot.x - bleed, slot.y - bleed, slot.w + (bleed * 2), slot.h + (bleed * 2));
+
+            if (frame) {
+                sCtx.filter = filterStr;
+                drawImageCover(sCtx, frame, dx, dy, dw, dh);
+            } else if (isLiveHere) {
+                sCtx.filter = filterStr;
+                if (mirrorEnabled) {
+                    sCtx.translate(dx + dw, dy);
+                    sCtx.scale(-1, 1);
+                    drawImageCover(sCtx, video, 0, 0, dw, dh);
+                } else {
+                    drawImageCover(sCtx, video, dx, dy, dw, dh);
+                }
+            } else if (options.showPlaceholders) {
+                sCtx.fillStyle = '#e6e0d6';
+                sCtx.fillRect(dx, dy, dw, dh);
+                sCtx.fillStyle = '#867f77';
+                sCtx.textAlign = 'center';
+                sCtx.textBaseline = 'middle';
+                const labelSize = Math.max(18, Math.round(Math.min(slot.w, slot.h) * 0.14));
+                sCtx.font = `600 ${labelSize}px "JetBrains Mono", monospace`;
+                sCtx.fillText(`POSE ${String(i + 1).padStart(2, '0')}`, slot.x + slot.w / 2, slot.y + slot.h / 2);
+            }
             sCtx.restore();
         });
 
         if (typeof stampY === 'number') {
             drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
         }
-        
+
         // Draw Stickers Theme Overlays (respect layout flag for custom templates)
         if (!isOverlayTemplate && activeStickerTheme !== 'none' && cfg.allowDecorations !== false) {
             drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, slots, cfg);
         }
-        
+
         // Overlay built-in template PNG on top so corners, brackets, and tilted film masks stay sharp
         const templateOverlayImg = cfg.overlayImage || (isOverlayTemplate ? templateImages[activeLayout] : null);
         if (templateOverlayImg) {
             sCtx.drawImage(templateOverlayImg, 0, 0, totalWidth, totalHeight);
         }
-        
+
         // Overlay custom transparent PNG design if uploaded
         if (customFrameImage) {
             sCtx.drawImage(customFrameImage, 0, 0, totalWidth, totalHeight);
         }
-        
-        // Apply grain filter noise
-        if (applyGrainCheckbox.checked) {
-            const imgData = sCtx.getImageData(0, 0, totalWidth, totalHeight);
+
+        // Optional highlight border around active live slot in Step 2 preview
+        if (liveSlot >= 0 && slots[liveSlot] && options.showPlaceholders) {
+            const sl = slots[liveSlot];
+            sCtx.save();
+            sCtx.strokeStyle = '#d94f30';
+            sCtx.lineWidth = Math.max(3, Math.round(4 * scale));
+            sCtx.strokeRect(sl.x + 2, sl.y + 2, sl.w - 4, sl.h - 4);
+            sCtx.restore();
+        }
+
+        // Optional placed emoji stickers overlay (used for Template GIF export)
+        if (options.drawPlacedStickers && placedStickers.length > 0 && previewContainer) {
+            const previewRect = previewContainer.getBoundingClientRect();
+            const scaleFactor = previewRect.width > 0 ? totalWidth / previewRect.width : 1;
+            placedStickers.forEach(sticker => {
+                sCtx.save();
+                sCtx.translate(sticker.x * totalWidth, sticker.y * totalHeight);
+                sCtx.textAlign = 'center';
+                sCtx.textBaseline = 'middle';
+                sCtx.font = `${sticker.size * scaleFactor}px Arial`;
+                sCtx.fillText(sticker.emoji, 0, 0);
+                sCtx.restore();
+            });
+        }
+
+        sCtx.restore();
+
+        // Apply grain filter noise only on full exports (skip during 30fps live preview or GIF)
+        if (!options.skipGrain && applyGrainCheckbox.checked) {
+            const imgData = sCtx.getImageData(0, 0, outW, outH);
             const data = imgData.data;
             const strength = 18;
             for (let i = 0; i < data.length; i += 4) {
@@ -1476,115 +1697,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             sCtx.putImageData(imgData, 0, 0);
         }
-        
-        return stripCanvas.toDataURL('image/jpeg', 0.88);
+
+        return stripCanvas;
     }
 
-    function compileGifFrame(photoIndex) {
-        const frameCanvas = document.createElement('canvas');
-        const sCtx = frameCanvas.getContext('2d');
-        
-        const w = 600;
-        const h = 600;
-        frameCanvas.width = w;
-        frameCanvas.height = h;
-        
-        // 1. Draw theme background color and pattern
-        drawFrameBackground(sCtx, w, h);
-        
-        // 2. Draw the photo inside an inner frame
-        const border = 40;
-        const photoW = w - (border * 2);
-        const photoH = h - (border * 2) - 40; // leave some spacing at bottom
-        
-        const px = border;
-        const py = border;
-        const radius = parseInt(cornerRadiusInput.value) || 8;
-        
-        sCtx.save();
-        sCtx.beginPath();
-        sCtx.roundRect(px, py, photoW, photoH, radius);
-        sCtx.clip();
-        
-        const frameImg = capturedFrames[photoIndex];
-        // Apply non-destructive filter + aspect ratio cover cropping inside GIF frame
-        sCtx.filter = getCanvasFilterString(activeFilter);
-        drawImageCover(sCtx, frameImg, px, py, photoW, photoH);
-        sCtx.restore();
-        
-        // 3. Draw a stamp text at the bottom
-        let stampText = stampTextInput.value.trim().toUpperCase() || 'AURA BOOTH';
-        sCtx.fillStyle = isDarkFrameBackground(false) ? '#cbd5e1' : '#475569';
-        sCtx.font = 'bold 14px "Playfair Display", Georgia, serif';
-        sCtx.textAlign = 'center';
-        sCtx.letterSpacing = '0.15em';
-        sCtx.fillText(stampText, w / 2, h - 35);
-        
-        // 4. Draw theme-specific sticker for this frame
-        if (activeStickerTheme !== 'none') {
-            const themeImg = themeImages[activeStickerTheme];
-            if (themeImg && themeImg.complete && themeImg.naturalWidth > 0) {
-                const sw = themeImg.width / 2;
-                const sh = themeImg.height / 2;
-                const idx = photoIndex % 4;
-
-                // --- Sticker 1: Main Character (Bottom-Right Corner) ---
-                sCtx.save();
-                const sSize = 100;
-                
-                // Add a dynamic wiggle and scale animation based on photoIndex
-                const wiggleAngles = [-0.06, 0.06, -0.04, 0.04];
-                const angle = wiggleAngles[photoIndex % wiggleAngles.length];
-                const scaleFactors = [1.0, 1.04, 0.96, 1.02];
-                const scale = scaleFactors[photoIndex % scaleFactors.length];
-                
-                const sx = w - border - sSize + 15;
-                const sy = border + photoH - sSize + 25;
-                const centerX = sx + (sSize / 2);
-                const centerY = sy + (sSize / 2);
-                
-                sCtx.translate(centerX, centerY);
-                sCtx.rotate(angle);
-                sCtx.scale(scale, scale);
-                
-                const col1 = idx % 2;
-                const row1 = Math.floor(idx / 2);
-                
-                sCtx.drawImage(
-                    themeImg, 
-                    col1 * sw, row1 * sh, sw, sh,
-                    -sSize / 2, -sSize / 2, sSize, sSize
-                );
-                sCtx.restore();
-
-                // --- Sticker 2: Companion/Accent Sticker (Top-Left Corner) ---
-                sCtx.save();
-                const sSize2 = 65;
-                const angle2 = -angle; // opposite wiggle rotation
-                const scale2 = scaleFactors[(photoIndex + 1) % scaleFactors.length];
-                
-                const sx2 = border - 15;
-                const sy2 = border - 15;
-                const centerX2 = sx2 + (sSize2 / 2);
-                const centerY2 = sy2 + (sSize2 / 2);
-                
-                sCtx.translate(centerX2, centerY2);
-                sCtx.rotate(angle2);
-                sCtx.scale(scale2, scale2);
-                
-                const col2 = (idx + 1) % 2;
-                const row2 = Math.floor(((idx + 1) % 4) / 2);
-                
-                sCtx.drawImage(
-                    themeImg,
-                    col2 * sw, row2 * sh, sw, sh,
-                    -sSize2 / 2, -sSize2 / 2, sSize2, sSize2
-                );
-                sCtx.restore();
-            }
-        }
-        
-        return frameCanvas.toDataURL('image/png');
+    function compileCollage(frames) {
+        const stripCanvas = renderCollageToCanvas(frames);
+        return stripCanvas.toDataURL('image/jpeg', 0.9);
     }
 
     function drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, photoCoords, cfg) {
@@ -2209,7 +2328,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Simulated QR Code Generator Modal removed
 
-    // Real Animated GIF compiler using gifshot
+    // Real Animated GIF compiler using gifshot — renders inside the ACTIVE SELECTED TEMPLATE!
     downloadGifBtn.addEventListener('click', async () => {
         if (capturedFrames.length < 2) {
             alert('Pembuatan GIF membutuhkan minimal 2 pose foto.');
@@ -2226,38 +2345,57 @@ document.addEventListener('DOMContentLoaded', () => {
         downloadGifBtn.innerHTML = '<i data-lucide="loader" class="spin-loader"></i> Membuat GIF...';
         safeCreateIcons();
 
+        await ensureActiveTemplateLoaded();
         await ensureActiveThemeLoaded();
-        
-        // 1. Generate frames as themed data URLs
+
+        // 1. Compute exact aspect-preserved GIF dimensions matching the active template/layout
+        const borderThickness = parseInt(borderThicknessInput.value) || 26;
+        const radius = parseInt(cornerRadiusInput.value);
+        const geom = buildLayoutGeometry(activeLayout, borderThickness, Number.isNaN(radius) ? 8 : radius);
+        const fitScale = Math.min(1, 460 / geom.width, 680 / geom.height);
+        const gifW = Math.max(120, Math.round((geom.width * fitScale) / 2) * 2);
+        const gifH = Math.max(120, Math.round((geom.height * fitScale) / 2) * 2);
+
+        // 2. Render each animation frame with the chosen template while cycling poses across slots
+        const poseTotal = capturedFrames.length;
+        const slotCount = geom.slots.length;
         const baseFrames = [];
-        for (let i = 0; i < capturedFrames.length; i++) {
-            baseFrames.push(compileGifFrame(i));
+        for (let shift = 0; shift < poseTotal; shift++) {
+            const shiftedFrames = [];
+            for (let s = 0; s < slotCount; s++) {
+                shiftedFrames.push(capturedFrames[(s + shift) % poseTotal]);
+            }
+            const frameCanvas = renderCollageToCanvas(shiftedFrames, {
+                targetWidth: gifW,
+                targetHeight: gifH,
+                skipGrain: true,
+                drawPlacedStickers: true
+            });
+            baseFrames.push(frameCanvas.toDataURL('image/jpeg', 0.9));
         }
-        
-        // 2. Create Boomerang loop sequence: 1, 2, 3, 4, 3, 2
+
+        // 3. Create smooth Boomerang loop sequence: 0, 1, 2, ..., N-1, N-2, ..., 1
         const gifFrames = [];
         if (baseFrames.length > 2) {
-            // Forward sequence
             for (let i = 0; i < baseFrames.length; i++) {
                 gifFrames.push(baseFrames[i]);
             }
-            // Reverse sequence (excluding first/last to avoid double frames)
             for (let i = baseFrames.length - 2; i > 0; i--) {
                 gifFrames.push(baseFrames[i]);
             }
         } else {
             gifFrames.push(...baseFrames);
         }
-        
-        // 3. Use gifshot to create the animated GIF
+
+        // 4. Compile animated GIF with exact template dimensions
         try {
             gifshot.createGIF({
                 images: gifFrames,
-                gifWidth: 600,
-                gifHeight: 600,
-                interval: 0.26, // 260ms per frame for a super smooth Boomerang loop
+                gifWidth: gifW,
+                gifHeight: gifH,
+                interval: 0.34,
                 numFrames: gifFrames.length,
-                frameDuration: 2.6
+                frameDuration: 3.4
             }, function(obj) {
                 isCompilingGif = false;
                 downloadGifBtn.innerHTML = '<i data-lucide="clapperboard"></i> Download GIF';
@@ -2266,8 +2404,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 if (!obj.error) {
                     const link = document.createElement('a');
-                    link.download = `aurabooth_animation_${Date.now()}.gif`;
-                    link.href = obj.image; // actual animated gif base64
+                    link.download = `${getDownloadBaseName()}_gif_${Date.now()}.gif`;
+                    link.href = obj.image;
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);

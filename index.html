@@ -50,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
 
-    <link rel="stylesheet" href="style.css?v=35">
+    <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
     <!-- Minimal Editorial Header -->
@@ -100,17 +100,59 @@
                 </div>
 
                 <div class="category-tabs" role="tablist" aria-label="Filter kategori template">
-                    <button type="button" class="category-tab active" data-category="all" role="tab" aria-selected="true">Semua <span class="tab-count">17</span></button>
-                    <button type="button" class="category-tab" data-category="koran" role="tab" aria-selected="false">Koran <span class="tab-count">2</span></button>
-                    <button type="button" class="category-tab" data-category="tiket" role="tab" aria-selected="false">Tiket <span class="tab-count">2</span></button>
-                    <button type="button" class="category-tab" data-category="strip" role="tab" aria-selected="false">Strip &amp; Film <span class="tab-count">3</span></button>
+                    <button type="button" class="category-tab active" data-category="all" role="tab" aria-selected="true">Semua <span class="tab-count">23</span></button>
+                    <button type="button" class="category-tab" data-category="koran" role="tab" aria-selected="false">Koran &amp; Majalah <span class="tab-count">5</span></button>
+                    <button type="button" class="category-tab" data-category="tiket" role="tab" aria-selected="false">Tiket &amp; Struk <span class="tab-count">3</span></button>
+                    <button type="button" class="category-tab" data-category="strip" role="tab" aria-selected="false">Strip &amp; Estetik <span class="tab-count">5</span></button>
                     <button type="button" class="category-tab" data-category="klasik" role="tab" aria-selected="false">Klasik <span class="tab-count">10</span></button>
                 </div>
             </div>
 
             <!-- Unified Clean Gallery Grid (1 Click -> Camera!) -->
             <div class="layout-selection-grid" id="template-catalog-grid">
-                <!-- 7 Custom Aura Booth Photo Templates -->
+                <!-- 13 Custom Aura Booth Photo Templates -->
+                <div class="layout-card template-card" data-layout="tpl_daily_times" data-category="koran" role="button" tabindex="0" aria-label="Gunakan Template The Aura Times Koran (4 Pose)">
+                    <div class="card-stage">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_daily_times.jpg" alt="Template The Aura Times Koran" loading="lazy">
+                        <span class="card-hover-cta"><i data-lucide="camera"></i> Mulai Foto</span>
+                    </div>
+                    <div class="card-meta">
+                        <div class="card-meta-main">
+                            <h3>The Aura Times</h3>
+                            <span class="card-sub">Koran 2×2</span>
+                        </div>
+                        <span class="card-pose-pill">4 Pose</span>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_breaking_news" data-category="koran" role="button" tabindex="0" aria-label="Gunakan Template Aura Post Tabloid (2 Pose)">
+                    <div class="card-stage">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_breaking_news.jpg" alt="Template Aura Post Tabloid" loading="lazy">
+                        <span class="card-hover-cta"><i data-lucide="camera"></i> Mulai Foto</span>
+                    </div>
+                    <div class="card-meta">
+                        <div class="card-meta-main">
+                            <h3>Aura Post</h3>
+                            <span class="card-sub">Koran Tabloid</span>
+                        </div>
+                        <span class="card-pose-pill">2 Pose</span>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_magazine" data-category="koran" role="button" tabindex="0" aria-label="Gunakan Template Aura Magazine Cover (1 Pose)">
+                    <div class="card-stage">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_magazine.jpg" alt="Template Aura Magazine Cover" loading="lazy">
+                        <span class="card-hover-cta"><i data-lucide="camera"></i> Mulai Foto</span>
+                    </div>
+                    <div class="card-meta">
+                        <div class="card-meta-main">
+                            <h3>Aura Magazine</h3>
+                            <span class="card-sub">Cover Majalah</span>
+                        </div>
+                        <span class="card-pose-pill">1 Pose</span>
+                    </div>
+                </div>
+
                 <div class="layout-card template-card" data-layout="tpl_about_you" data-category="koran" role="button" tabindex="0" aria-label="Gunakan Template About You Koran (1 Pose)">
                     <div class="card-stage">
                         <img class="template-thumb-img" src="assets/templates/thumb_tpl_about_you.jpg" alt="Template About You Koran" loading="lazy">
@@ -134,6 +176,48 @@
                         <div class="card-meta-main">
                             <h3>Best Time</h3>
                             <span class="card-sub">Edisi Koran</span>
+                        </div>
+                        <span class="card-pose-pill">3 Pose</span>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_receipt" data-category="tiket" role="button" tabindex="0" aria-label="Gunakan Template Studio Receipt Struk (3 Pose)">
+                    <div class="card-stage">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_receipt.jpg" alt="Template Studio Receipt Struk" loading="lazy">
+                        <span class="card-hover-cta"><i data-lucide="camera"></i> Mulai Foto</span>
+                    </div>
+                    <div class="card-meta">
+                        <div class="card-meta-main">
+                            <h3>Studio Receipt</h3>
+                            <span class="card-sub">Struk Estetik</span>
+                        </div>
+                        <span class="card-pose-pill">3 Pose</span>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_y2k_cam" data-category="strip" role="button" tabindex="0" aria-label="Gunakan Template Aura Digicam Y2K (4 Pose)">
+                    <div class="card-stage">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_y2k_cam.jpg" alt="Template Aura Digicam Y2K" loading="lazy">
+                        <span class="card-hover-cta"><i data-lucide="camera"></i> Mulai Foto</span>
+                    </div>
+                    <div class="card-meta">
+                        <div class="card-meta-main">
+                            <h3>Y2K Digicam</h3>
+                            <span class="card-sub">Retro 2000s</span>
+                        </div>
+                        <span class="card-pose-pill">4 Pose</span>
+                    </div>
+                </div>
+
+                <div class="layout-card template-card" data-layout="tpl_love_letter" data-category="strip" role="button" tabindex="0" aria-label="Gunakan Template Yours Truly Postcard (3 Pose)">
+                    <div class="card-stage">
+                        <img class="template-thumb-img" src="assets/templates/thumb_tpl_love_letter.jpg" alt="Template Yours Truly Postcard" loading="lazy">
+                        <span class="card-hover-cta"><i data-lucide="camera"></i> Mulai Foto</span>
+                    </div>
+                    <div class="card-meta">
+                        <div class="card-meta-main">
+                            <h3>Yours Truly</h3>
+                            <span class="card-sub">Postcard Estetik</span>
                         </div>
                         <span class="card-pose-pill">3 Pose</span>
                     </div>
@@ -470,6 +554,19 @@
                     </div>
                 </div>
 
+                <!-- Middle: Live Template Preview (Directly displays active template + live camera inside slots!) -->
+                <div class="live-template-col">
+                    <div class="live-template-card">
+                        <div class="live-template-head">
+                            <span class="live-pill"><span class="live-dot"></span> LIVE TEMPLATE</span>
+                            <span id="live-template-slot-label" class="mono-label">SLOT 01</span>
+                        </div>
+                        <div class="live-template-stage">
+                            <canvas id="live-template-canvas" aria-label="Preview template langsung saat foto"></canvas>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Right: Clean Sticky Camera Control Rail -->
                 <aside class="booth-controls-col">
                     <div class="inspector-panel">
@@ -767,7 +864,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=55"></script>
+    <script src="app.js?v=60"></script>
     <script>
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();

@@ -624,13 +624,73 @@ input:focus-visible,
 }
 
 /* ==========================================================================
-   STEP 2: SLEEK SPLIT-SCREEN CAMERA STUDIO
+   STEP 2: SLEEK 3-PANEL CAMERA STUDIO (VIEWFINDER + LIVE TEMPLATE + CONTROLS)
    ========================================================================== */
 .booth-split-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) 365px;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1.35fr) 250px 330px;
+    gap: 1.5rem;
     align-items: start;
+}
+
+.live-template-col {
+    position: sticky;
+    top: 5.25rem;
+}
+.live-template-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    box-shadow: 0 4px 20px rgba(20, 20, 19, 0.04);
+}
+.live-template-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--coral);
+    background: var(--coral-soft);
+    padding: 0.22rem 0.55rem;
+    border-radius: 99px;
+}
+.live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--coral);
+    animation: blinkIndicator 1s infinite alternate;
+}
+.live-template-stage {
+    background: var(--bg-stage);
+    border-radius: 12px;
+    padding: 0.8rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 360px;
+}
+#live-template-canvas {
+    max-width: 100%;
+    max-height: 540px;
+    width: auto;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 12px 28px rgba(20, 20, 19, 0.18);
+    display: block;
+    background: #ffffff;
 }
 
 .camera-wrapper {
@@ -1419,12 +1479,22 @@ input:focus-visible,
 /* ==========================================================================
    RESPONSIVE (TABLET & MOBILE)
    ========================================================================== */
+@media (max-width: 1180px) {
+    .booth-split-layout {
+        grid-template-columns: minmax(0, 1.4fr) 230px;
+    }
+    .booth-controls-col {
+        grid-column: 1 / -1;
+        position: static;
+    }
+}
+
 @media (max-width: 1024px) {
-    .booth-split-layout,
     .editor-layout {
         grid-template-columns: 1fr;
     }
     .booth-controls-col,
+    .live-template-col,
     .editor-left-pane {
         position: static;
     }
@@ -1433,6 +1503,18 @@ input:focus-visible,
         padding: 1.25rem;
     }
     .header-privacy { display: none; }
+}
+
+@media (max-width: 720px) {
+    .booth-split-layout {
+        grid-template-columns: 1fr;
+    }
+    .live-template-stage {
+        min-height: 240px;
+    }
+    #live-template-canvas {
+        max-height: 360px;
+    }
 }
 
 @media (max-width: 640px) {
