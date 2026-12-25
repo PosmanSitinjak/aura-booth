@@ -27,6 +27,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const countdownDurationSelect = document.getElementById('countdown-duration');
     const cameraSelect = document.getElementById('camera-select');
     const startCameraBtn = document.getElementById('start-camera-btn');
+    const mirrorToggleBtn = document.getElementById('mirror-toggle-btn');
+    const muteToggleBtn = document.getElementById('mute-toggle-btn');
+    const cancelCaptureBtn = document.getElementById('cancel-capture-btn');
+    const uploadPhotosBtn = document.getElementById('upload-photos-btn');
+    const placeholderUploadBtn = document.getElementById('placeholder-upload-btn');
+    const uploadPhotosInput = document.getElementById('upload-photos-input');
     
     const video = document.getElementById('webcam');
     const canvas = document.getElementById('filter-canvas');
@@ -64,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const stickerSelectBtns = document.querySelectorAll('.sticker-select-btn');
     
     const downloadBtn = document.getElementById('download-btn');
+    const shareBtn = document.getElementById('share-btn');
     const downloadGifBtn = document.getElementById('download-gif-btn');
     const retakeBtn = document.getElementById('retake-btn');
     
@@ -88,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let audioCtx = null;
     let soundEnabled = true;
+    let mirrorEnabled = true;
     let capturedFrames = [];
     let currentSessionGalleryId = null;
     
@@ -220,17 +228,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getLayoutLabel(layout) {
         switch(layout) {
-            case 'collage': return 'Layout A (4 Photos)';
-            case 'layout3v': return 'Layout B (3 Photos)';
-            case 'layout2v': return 'Layout C (2 Photos)';
-            case 'layout6cut': return 'Layout D (6 Photos)';
-            case 'filmstrip': return 'Traditional (4 Photos)';
-            case 'polaroid': return 'Polaroid (1 Photo)';
-            case 'grid2x2': return 'Square 2x2 (4 Photos)';
-            case 'layout9cut': return '9-Cut Grid (9 Photos)';
-            case 'layout2h': return 'Double Wide (2 Photos)';
-            case 'cinema': return 'Cinema Wide (1 Photo)';
-            default: return 'Custom Layout';
+            case 'collage': return 'Layout A (4 Foto)';
+            case 'layout3v': return 'Layout B (3 Foto)';
+            case 'layout2v': return 'Layout C (2 Foto)';
+            case 'layout6cut': return 'Layout D (6 Foto)';
+            case 'filmstrip': return 'Traditional (4 Foto)';
+            case 'polaroid': return 'Polaroid (1 Foto)';
+            case 'grid2x2': return 'Square 2x2 (4 Foto)';
+            case 'layout9cut': return '9-Cut Grid (9 Foto)';
+            case 'layout2h': return 'Double Wide (2 Foto)';
+            case 'cinema': return 'Cinema Wide (1 Foto)';
+            default: return 'Layout Kustom';
         }
     }
 
@@ -240,12 +248,24 @@ document.addEventListener('DOMContentLoaded', () => {
         photoCountBadge.textContent = count;
     }
 
-    // Step 1: Layout Selection click handler
+    function selectLayoutCard(card) {
+        layoutCards.forEach(c => {
+            c.classList.remove('active');
+            c.setAttribute('aria-pressed', 'false');
+        });
+        card.classList.add('active');
+        card.setAttribute('aria-pressed', 'true');
+        activeLayout = card.getAttribute('data-layout');
+    }
+
+    // Step 1: Layout Selection click & keyboard handler
     layoutCards.forEach(card => {
-        card.addEventListener('click', () => {
-            layoutCards.forEach(c => c.classList.remove('active'));
-            card.classList.add('active');
-            activeLayout = card.getAttribute('data-layout');
+        card.addEventListener('click', () => selectLayoutCard(card));
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectLayoutCard(card);
+            }
         });
     });
 
@@ -273,6 +293,9 @@ document.addEventListener('DOMContentLoaded', () => {
         countdownOverlay.classList.add('hidden');
         flashOverlay.classList.remove('flash-active');
         captureIndicator.classList.add('hidden');
+        if (cancelCaptureBtn) {
+            cancelCaptureBtn.classList.add('hidden');
+        }
         if (streamActive) {
             captureBtn.removeAttribute('disabled');
         }
@@ -477,6 +500,118 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    if (mirrorToggleBtn) {
+        mirrorToggleBtn.addEventListener('click', () => {
+            mirrorEnabled = !mirrorEnabled;
+            mirrorToggleBtn.classList.toggle('active', mirrorEnabled);
+            mirrorToggleBtn.setAttribute('aria-pressed', String(mirrorEnabled));
+            video.classList.toggle('unmirrored', !mirrorEnabled);
+            canvas.classList.toggle('unmirrored', !mirrorEnabled);
+        });
+    }
+
+    if (muteToggleBtn) {
+        muteToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            muteToggleBtn.classList.toggle('active', soundEnabled);
+            muteToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
+            muteToggleBtn.textContent = '';
+            const icon = document.createElement('i');
+            icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
+            const label = document.createElement('span');
+            label.textContent = soundEnabled ? 'Suara' : 'Bisu';
+            muteToggleBtn.appendChild(icon);
+            muteToggleBtn.appendChild(document.createTextNode(' '));
+            muteToggleBtn.appendChild(label);
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+    }
+
+    if (cancelCaptureBtn) {
+        cancelCaptureBtn.addEventListener('click', () => {
+            cancelCapture();
+        });
+    }
+
+    function openUploadPicker() {
+        if (uploadPhotosInput) {
+            uploadPhotosInput.click();
+        }
+    }
+
+    if (uploadPhotosBtn) {
+        uploadPhotosBtn.addEventListener('click', openUploadPicker);
+    }
+    if (placeholderUploadBtn) {
+        placeholderUploadBtn.addEventListener('click', openUploadPicker);
+    }
+
+    if (uploadPhotosInput) {
+        uploadPhotosInput.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+            uploadPhotosInput.value = '';
+            if (files.length === 0) return;
+
+            const needed = getPhotoCount(activeLayout);
+            const loadedImgs = [];
+            for (const file of files.slice(0, needed)) {
+                try {
+                    const img = await new Promise((resolve, reject) => {
+                        const url = URL.createObjectURL(file);
+                        const image = new Image();
+                        image.onload = () => {
+                            URL.revokeObjectURL(url);
+                            resolve(image);
+                        };
+                        image.onerror = () => {
+                            URL.revokeObjectURL(url);
+                            reject(new Error('Gagal membaca gambar'));
+                        };
+                        image.src = url;
+                    });
+                    loadedImgs.push(img);
+                } catch (err) {
+                    console.warn('Skipping unreadable image file:', file.name, err);
+                }
+            }
+
+            if (loadedImgs.length === 0) {
+                alert('Tidak ada gambar valid yang bisa dimuat.');
+                return;
+            }
+
+            capturedFrames = [];
+            for (let i = 0; i < needed; i++) {
+                const srcImg = loadedImgs[i % loadedImgs.length];
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = 640;
+                tempCanvas.height = 480;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.filter = getCanvasFilterString(activeFilter);
+
+                const srcAspect = srcImg.width / srcImg.height;
+                const destAspect = tempCanvas.width / tempCanvas.height;
+                let sx = 0, sy = 0, sw = srcImg.width, sh = srcImg.height;
+                if (srcAspect > destAspect) {
+                    sw = srcImg.height * destAspect;
+                    sx = (srcImg.width - sw) / 2;
+                } else {
+                    sh = srcImg.width / destAspect;
+                    sy = (srcImg.height - sh) / 2;
+                }
+                tempCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, tempCanvas.width, tempCanvas.height);
+                capturedFrames.push(tempCanvas);
+            }
+
+            cancelCapture();
+            currentSessionGalleryId = Date.now();
+            clearEditorStickers();
+            navigateToStep(3);
+        });
+    }
+
     async function loadCameraDevices() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
         try {
@@ -562,9 +697,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Filter Buttons selector
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
             const target = e.currentTarget;
             target.classList.add('active');
+            target.setAttribute('aria-pressed', 'true');
             activeFilter = target.getAttribute('data-filter');
         });
     });
@@ -575,6 +714,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const sessionId = ++captureSessionId;
         isCapturing = true;
         captureBtn.setAttribute('disabled', 'true');
+        if (cancelCaptureBtn) {
+            cancelCaptureBtn.classList.remove('hidden');
+        }
         capturedFrames = [];
         
         initAudio();
@@ -634,6 +776,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sessionId !== captureSessionId || activeStep !== 2) return;
         
         captureIndicator.classList.add('hidden');
+        if (cancelCaptureBtn) {
+            cancelCaptureBtn.classList.add('hidden');
+        }
         isCapturing = false;
         captureBtn.removeAttribute('disabled');
         
@@ -654,9 +799,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tempCanvas.height = 480;
         const tempCtx = tempCanvas.getContext('2d');
         
-        // Selfie mirror scale
-        tempCtx.translate(tempCanvas.width, 0);
-        tempCtx.scale(-1, 1);
+        // Selfie mirror scale (respect user mirror toggle)
+        if (mirrorEnabled) {
+            tempCtx.translate(tempCanvas.width, 0);
+            tempCtx.scale(-1, 1);
+        }
         
         tempCtx.filter = getCanvasFilterString(activeFilter);
         
@@ -1954,6 +2101,49 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    function dataUrlToFile(dataUrl, filename) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const binary = atob(parts[1]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return new File([bytes], filename, { type: mime });
+    }
+
+    // Show Web Share button only on browsers that support sharing image files
+    if (shareBtn && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+        try {
+            const testFile = new File([new Uint8Array(0)], 'test.jpg', { type: 'image/jpeg' });
+            if (navigator.canShare({ files: [testFile] })) {
+                shareBtn.classList.remove('hidden');
+            }
+        } catch (e) {
+            // Leave share button hidden if unsupported
+        }
+
+        shareBtn.addEventListener('click', async () => {
+            if (!compiledPreviewImg.src) return;
+            try {
+                const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
+                const ext = getExtensionFromDataUrl(finalCollageUrl);
+                const stampStr = stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
+                const file = dataUrlToFile(finalCollageUrl, `${stampStr}_${Date.now()}.${ext}`);
+                await navigator.share({
+                    title: 'AURA BOOTH',
+                    text: 'Lihat hasil foto stripku dari AURA BOOTH!',
+                    files: [file]
+                });
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    console.warn('Web Share gagal:', err);
+                }
+            }
+        });
+    }
+
     retakeBtn.addEventListener('click', () => {
         // Go back to step 1
         navigateToStep(1);
@@ -2166,6 +2356,17 @@ document.addEventListener('DOMContentLoaded', () => {
     viewModal.addEventListener('click', (e) => {
         if (e.target === viewModal) {
             viewModal.classList.add('hidden');
+        }
+    });
+
+    // Global Escape key handler for modals and active countdown cancel
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (!viewModal.classList.contains('hidden')) {
+                viewModal.classList.add('hidden');
+            } else if (isCapturing) {
+                cancelCapture();
+            }
         }
     });
 

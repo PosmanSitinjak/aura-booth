@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="apple-touch-icon" href="assets/favicon.svg">
     <meta name="google-site-verification" content="VfrW6IUBZEEb8KHuLv049PdeFXvkfTA9J6x6156dEHA" />
     <link rel="canonical" href="https://aura-booth-seven.vercel.app/">
     <meta name="description" content="AURA BOOTH - Self-photo studio digital ter-aesthetic online gratis. Ambil foto strip kece, pakai filter estetik, hias stiker karakter lucu (Doraemon, Kuromi, Melody), dan download animasi GIF Boomerang!">
@@ -47,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
     
-    <link rel="stylesheet" href="style.css?v=22">
+    <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
     <div class="glow-bg"></div>
@@ -65,13 +68,13 @@
         <!-- STEP 1: CHOOSE LAYOUT -->
         <section id="step-1" class="step-view active">
             <div class="step-header">
-                <h1 class="step-title">Choose your layout</h1>
-                <p class="step-subtitle">Select a layout for your photo session. You can choose from different styles and poses.</p>
+                <h2 class="step-title">Pilih Layout Favoritmu</h2>
+                <p class="step-subtitle">Pilih model foto strip atau grid untuk sesi fotomu. Tersedia berbagai gaya dan jumlah pose.</p>
             </div>
             
             <div class="layout-selection-grid">
                 <!-- Layout A Card -->
-                <div class="layout-card active" data-layout="collage">
+                <div class="layout-card active" data-layout="collage" role="button" tabindex="0" aria-pressed="true" aria-label="Pilih Layout A: 4 Pose Strip Vertikal">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-a">
                             <span></span><span></span><span></span><span></span>
@@ -79,12 +82,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Layout A</h3>
-                        <p>4 Pose - Vertical Strip</p>
+                        <p>4 Pose - Strip Vertikal</p>
                     </div>
                 </div>
                 
                 <!-- Layout B Card -->
-                <div class="layout-card" data-layout="layout3v">
+                <div class="layout-card" data-layout="layout3v" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout B: 3 Pose Strip Vertikal">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-b">
                             <span></span><span></span><span></span>
@@ -92,12 +95,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Layout B</h3>
-                        <p>3 Pose - Vertical Strip</p>
+                        <p>3 Pose - Strip Vertikal</p>
                     </div>
                 </div>
                 
                 <!-- Layout C Card -->
-                <div class="layout-card" data-layout="layout2v">
+                <div class="layout-card" data-layout="layout2v" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout C: 2 Pose Strip Vertikal">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-c">
                             <span></span><span></span>
@@ -105,12 +108,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Layout C</h3>
-                        <p>2 Pose - Vertical Strip</p>
+                        <p>2 Pose - Strip Vertikal</p>
                     </div>
                 </div>
 
                 <!-- Layout D Card -->
-                <div class="layout-card" data-layout="layout6cut">
+                <div class="layout-card" data-layout="layout6cut" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout D: 6 Pose Grid 2x3">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-d">
                             <span></span><span></span><span></span>
@@ -119,12 +122,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Layout D</h3>
-                        <p>6 Pose - 2x3 Grid</p>
+                        <p>6 Pose - Grid 2x3</p>
                     </div>
                 </div>
 
                 <!-- Traditional Photobooth Layout Card -->
-                <div class="layout-card" data-layout="filmstrip">
+                <div class="layout-card" data-layout="filmstrip" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout Traditional: 4 Pose Film Strip">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-traditional">
                             <span></span><span></span><span></span><span></span>
@@ -137,7 +140,7 @@
                 </div>
 
                 <!-- Polaroid Layout Card -->
-                <div class="layout-card" data-layout="polaroid">
+                <div class="layout-card" data-layout="polaroid" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout Polaroid: 1 Pose Bingkai Kotak">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-polaroid">
                             <span></span>
@@ -145,12 +148,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Polaroid</h3>
-                        <p>1 Pose - Square Frame</p>
+                        <p>1 Pose - Bingkai Kotak</p>
                     </div>
                 </div>
 
                 <!-- Square 2x2 Layout Card -->
-                <div class="layout-card" data-layout="grid2x2">
+                <div class="layout-card" data-layout="grid2x2" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout Square 2x2: 4 Pose Grid 2x2">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-grid2x2">
                             <span></span><span></span>
@@ -159,12 +162,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Square 2x2</h3>
-                        <p>4 Pose - 2x2 Grid</p>
+                        <p>4 Pose - Grid 2x2</p>
                     </div>
                 </div>
 
                 <!-- 9-Cut Layout Card -->
-                <div class="layout-card" data-layout="layout9cut">
+                <div class="layout-card" data-layout="layout9cut" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout 9-Cut Grid: 9 Pose Grid 3x3">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-grid3x3">
                             <span></span><span></span><span></span>
@@ -174,12 +177,12 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>9-Cut Grid</h3>
-                        <p>9 Pose - 3x3 Grid</p>
+                        <p>9 Pose - Grid 3x3</p>
                     </div>
                 </div>
 
                 <!-- Double Wide Layout Card -->
-                <div class="layout-card" data-layout="layout2h">
+                <div class="layout-card" data-layout="layout2h" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout Double Wide: 2 Pose Widescreen">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-doublewide">
                             <span></span><span></span>
@@ -192,7 +195,7 @@
                 </div>
 
                 <!-- Cinema Wide Layout Card -->
-                <div class="layout-card" data-layout="cinema">
+                <div class="layout-card" data-layout="cinema" role="button" tabindex="0" aria-pressed="false" aria-label="Pilih Layout Cinema Wide: 1 Pose Film Widescreen">
                     <div class="layout-card-preview">
                         <div class="mini-strip-preview layout-cinema">
                             <span></span>
@@ -200,7 +203,7 @@
                     </div>
                     <div class="layout-card-info">
                         <h3>Cinema Wide</h3>
-                        <p>1 Pose - Widescreen Film</p>
+                        <p>1 Pose - Film Widescreen</p>
                     </div>
                 </div>
             </div>
@@ -220,7 +223,7 @@
                     <i data-lucide="chevron-left"></i> Kembali ke Layout
                 </button>
                 <div class="selected-layout-badge">
-                    Selected layout: <span id="active-layout-display-text">Layout A (4 photos)</span>
+                    Layout aktif: <span id="active-layout-display-text">Layout A (4 foto)</span>
                 </div>
             </div>
 
@@ -247,10 +250,15 @@
                     <div id="camera-placeholder" class="camera-placeholder">
                         <i data-lucide="camera" class="placeholder-icon"></i>
                         <h3>Akses Kamera Diperlukan</h3>
-                        <p>Izinkan akses kamera di browser Anda untuk mulai berfoto.</p>
-                        <button id="start-camera-btn" class="btn-primary">
-                            <i data-lucide="video"></i> Hubungkan Kamera
-                        </button>
+                        <p>Izinkan akses kamera di browser Anda untuk mulai berfoto, atau unggah foto langsung dari perangkat.</p>
+                        <div class="placeholder-actions">
+                            <button id="start-camera-btn" class="btn-primary">
+                                <i data-lucide="video"></i> Hubungkan Kamera
+                            </button>
+                            <button type="button" id="placeholder-upload-btn" class="btn-secondary placeholder-upload-btn">
+                                <i data-lucide="image-plus"></i> Unggah dari Galeri
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Photo Progress Badge -->
@@ -263,11 +271,11 @@
                 <!-- Camera Control Parameters -->
                 <div class="camera-params-bar">
                     <div class="param-group">
-                        <label for="countdown-duration">Select Countdown Time:</label>
+                        <label for="countdown-duration">Hitung Mundur:</label>
                         <select id="countdown-duration" class="styled-select">
-                            <option value="3" selected>3s</option>
-                            <option value="5">5s</option>
-                            <option value="10">10s</option>
+                            <option value="3" selected>3 detik</option>
+                            <option value="5">5 detik</option>
+                            <option value="10">10 detik</option>
                         </select>
                     </div>
                     <div class="param-group" id="camera-select-group">
@@ -276,48 +284,68 @@
                             <option value="">Mendeteksi Kamera...</option>
                         </select>
                     </div>
+                    <div class="param-group param-toggles">
+                        <button type="button" id="mirror-toggle-btn" class="btn-secondary btn-chip active" aria-pressed="true" title="Aktifkan/matikan mode cermin kamera">
+                            <i data-lucide="flip-horizontal-2"></i> <span>Mirror</span>
+                        </button>
+                        <button type="button" id="mute-toggle-btn" class="btn-secondary btn-chip active" aria-pressed="true" title="Aktifkan/matikan suara shutter dan hitung mundur">
+                            <i data-lucide="volume-2"></i> <span>Suara</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Main Shutter Capture Button -->
                 <div class="controls-container centered-btn">
                     <button id="capture-btn" class="btn-primary start-capture-btn" disabled>
-                        <i data-lucide="camera"></i> Start Capture (<span id="photo-count-badge">4</span> photos)
+                        <i data-lucide="camera"></i> Mulai Foto (<span id="photo-count-badge">4</span> foto)
                     </button>
+                    <button type="button" id="cancel-capture-btn" class="btn-secondary btn-cancel-capture hidden">
+                        <i data-lucide="x-circle"></i> Batal
+                    </button>
+                    <button type="button" id="upload-photos-btn" class="btn-secondary btn-upload-gallery" title="Buat foto strip dari gambar di perangkat Anda">
+                        <i data-lucide="image-plus"></i> Unggah Foto
+                    </button>
+                    <input type="file" id="upload-photos-input" accept="image/*" multiple class="hidden">
                 </div>
+
+                <p class="privacy-note">
+                    <i data-lucide="shield-check"></i>
+                    <span>Privasi aman: semua foto diproses 100% di browser kamu dan tidak pernah diunggah ke server.</span>
+                </p>
 
                 <!-- Filter Selection scroll -->
                 <div class="filters-container">
-                    <label class="section-label">Choose a filter for your photos!</label>
+                    <label class="section-label">Pilih Filter Foto</label>
                     <div class="filters-scroll">
-                        <button class="filter-btn active" data-filter="normal">
+                        <button class="filter-btn active" data-filter="normal" aria-pressed="true">
                             <div class="filter-preview normal"></div>
-                            <span>No Filter</span>
+                            <span>Tanpa Filter</span>
                         </button>
-                        <button class="filter-btn" data-filter="mono">
+                        <button class="filter-btn" data-filter="mono" aria-pressed="false">
                             <div class="filter-preview mono"></div>
-                            <span>B&W</span>
+                            <span>Hitam Putih</span>
                         </button>
-                        <button class="filter-btn" data-filter="traditional">
+                        <button class="filter-btn" data-filter="traditional" aria-pressed="false">
                             <div class="filter-preview traditional"></div>
                             <span>Traditional</span>
                         </button>
-                        <button class="filter-btn" data-filter="sepia">
+                        <button class="filter-btn" data-filter="sepia" aria-pressed="false">
                             <div class="filter-preview sepia"></div>
                             <span>Sepia</span>
                         </button>
-                        <button class="filter-btn" data-filter="vintage">
+                        <button class="filter-btn" data-filter="vintage" aria-pressed="false">
                             <div class="filter-preview vintage"></div>
                             <span>Vintage</span>
                         </button>
-                        <button class="filter-btn" data-filter="soft">
+                        <button class="filter-btn" data-filter="soft" aria-pressed="false">
                             <div class="filter-preview soft"></div>
                             <span>Soft</span>
                         </button>
-                        <button class="filter-btn" data-filter="noir">
+                        <button class="filter-btn" data-filter="noir" aria-pressed="false">
                             <div class="filter-preview noir"></div>
                             <span>Noir</span>
                         </button>
-                        <button class="filter-btn" data-filter="vivid">
+                        <button class="filter-btn" data-filter="vivid" aria-pressed="false">
                             <div class="filter-preview vivid"></div>
                             <span>Vivid</span>
                         </button>
@@ -343,25 +371,25 @@
                 <!-- Right Pane: Customizer controls panel -->
                 <div class="editor-right-pane">
                     <div class="customizer-card">
-                        <h2 class="panel-title"><i data-lucide="sliders"></i> Studio Design Settings</h2>
+                        <h2 class="panel-title"><i data-lucide="sliders"></i> Pengaturan Desain Studio</h2>
                         
                         <!-- Frame Color Presets -->
                         <div class="customizer-group">
-                            <label class="group-label">Frame Colour</label>
+                            <label class="group-label">Warna Frame</label>
                             <div class="color-presets-grid">
-                                <button class="frame-preset-btn active" data-frame="white" style="--bg-preset: #ffffff;"></button>
-                                <button class="frame-preset-btn" data-frame="black" style="--bg-preset: #121212;"></button>
-                                <button class="frame-preset-btn" data-frame="pink" style="--bg-preset: #ffd3e8;"></button>
-                                <button class="frame-preset-btn" data-frame="green" style="--bg-preset: #dcfce7;"></button>
-                                <button class="frame-preset-btn" data-frame="blue" style="--bg-preset: #d3e5ff;"></button>
-                                <button class="frame-preset-btn" data-frame="yellow" style="--bg-preset: #fef08a;"></button>
-                                <button class="frame-preset-btn" data-frame="purple" style="--bg-preset: #f3e8ff;"></button>
-                                <button class="frame-preset-btn" data-frame="maroon" style="--bg-preset: #991b1b;"></button>
-                                <button class="frame-preset-btn" data-frame="burgundy" style="--bg-preset: #800020;"></button>
+                                <button class="frame-preset-btn active" data-frame="white" style="--bg-preset: #ffffff;" aria-label="Warna frame putih" title="Putih"></button>
+                                <button class="frame-preset-btn" data-frame="black" style="--bg-preset: #121212;" aria-label="Warna frame hitam" title="Hitam"></button>
+                                <button class="frame-preset-btn" data-frame="pink" style="--bg-preset: #ffd3e8;" aria-label="Warna frame merah muda" title="Pink"></button>
+                                <button class="frame-preset-btn" data-frame="green" style="--bg-preset: #dcfce7;" aria-label="Warna frame hijau pastel" title="Hijau"></button>
+                                <button class="frame-preset-btn" data-frame="blue" style="--bg-preset: #d3e5ff;" aria-label="Warna frame biru pastel" title="Biru"></button>
+                                <button class="frame-preset-btn" data-frame="yellow" style="--bg-preset: #fef08a;" aria-label="Warna frame kuning pastel" title="Kuning"></button>
+                                <button class="frame-preset-btn" data-frame="purple" style="--bg-preset: #f3e8ff;" aria-label="Warna frame ungu pastel" title="Ungu"></button>
+                                <button class="frame-preset-btn" data-frame="maroon" style="--bg-preset: #991b1b;" aria-label="Warna frame merah maroon" title="Maroon"></button>
+                                <button class="frame-preset-btn" data-frame="burgundy" style="--bg-preset: #800020;" aria-label="Warna frame burgundy" title="Burgundy"></button>
                                 
                                 <!-- Custom color picker button -->
                                 <div class="color-picker-wrapper">
-                                    <input type="color" id="custom-frame-color" value="#ffffff" title="Pilih warna custom">
+                                    <input type="color" id="custom-frame-color" value="#ffffff" title="Pilih warna custom" aria-label="Pilih warna frame custom">
                                     <span id="color-hex-label">#FFFFFF</span>
                                 </div>
                             </div>
@@ -369,14 +397,14 @@
 
                         <!-- Frame Pattern Presets -->
                         <div class="customizer-group">
-                            <label class="group-label">Frame Pattern (Motif)</label>
+                            <label class="group-label">Motif Frame</label>
                             <div class="pattern-presets-grid">
-                                <button class="pattern-preset-btn active" data-pattern="none">Polos</button>
-                                <button class="pattern-preset-btn" data-pattern="rainbow" style="background: linear-gradient(135deg, #ffadad, #ffeaa7, #9bf6ff, #ffc6ff); color: #000;" title="Pelangi"></button>
-                                <button class="pattern-preset-btn" data-pattern="dots" style="background-color: #ffd3e8; background-image: radial-gradient(#fff 15%, transparent 16%); background-size: 8px 8px;" title="Polkadot"></button>
-                                <button class="pattern-preset-btn" data-pattern="stripes" style="background: repeating-linear-gradient(45deg, #f3e8ff, #f3e8ff 4px, #ffffff 4px, #ffffff 8px);" title="Garis-Garis"></button>
-                                <button class="pattern-preset-btn" data-pattern="sunset" style="background: linear-gradient(to bottom, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);" title="Sunset"></button>
-                                <button class="pattern-preset-btn" data-pattern="stars" style="background-color: #0f172a; background-image: radial-gradient(#fef08a 10%, transparent 11%); background-size: 10px 10px;" title="Bintang"></button>
+                                <button class="pattern-preset-btn active" data-pattern="none" aria-label="Motif polos">Polos</button>
+                                <button class="pattern-preset-btn" data-pattern="rainbow" style="background: linear-gradient(135deg, #ffadad, #ffeaa7, #9bf6ff, #ffc6ff); color: #000;" title="Pelangi" aria-label="Motif pelangi"></button>
+                                <button class="pattern-preset-btn" data-pattern="dots" style="background-color: #ffd3e8; background-image: radial-gradient(#fff 15%, transparent 16%); background-size: 8px 8px;" title="Polkadot" aria-label="Motif polkadot"></button>
+                                <button class="pattern-preset-btn" data-pattern="stripes" style="background: repeating-linear-gradient(45deg, #f3e8ff, #f3e8ff 4px, #ffffff 4px, #ffffff 8px);" title="Garis-Garis" aria-label="Motif garis-garis"></button>
+                                <button class="pattern-preset-btn" data-pattern="sunset" style="background: linear-gradient(to bottom, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);" title="Sunset" aria-label="Motif sunset"></button>
+                                <button class="pattern-preset-btn" data-pattern="stars" style="background-color: #0f172a; background-image: radial-gradient(#fef08a 10%, transparent 11%); background-size: 10px 10px;" title="Bintang" aria-label="Motif bintang"></button>
                             </div>
                         </div>
 
@@ -439,9 +467,9 @@
 
                         <!-- Interactive Sticker Lab Selector -->
                         <div class="customizer-group">
-                            <label class="group-label">Stickers Theme Presets (Instan)</label>
+                            <label class="group-label">Tema Stiker Instan</label>
                             <div class="sticker-themes-grid">
-                                <button class="sticker-theme-btn active" data-theme="none">No Stickers</button>
+                                <button class="sticker-theme-btn active" data-theme="none">Tanpa Stiker</button>
                                 <button class="sticker-theme-btn" data-theme="doraemon">Doraemon</button>
                                 <button class="sticker-theme-btn" data-theme="masha">Masha & Bear</button>
                                 <button class="sticker-theme-btn" data-theme="arcade">Retro Arcade</button>
@@ -459,13 +487,16 @@
             <!-- Footer Action Panel -->
             <div class="editor-actions-footer">
                 <button id="download-btn" class="btn-primary btn-large">
-                    <i data-lucide="download"></i> Download Photo Strip
+                    <i data-lucide="download"></i> Download Foto Strip
+                </button>
+                <button id="share-btn" class="btn-secondary btn-large hidden">
+                    <i data-lucide="share-2"></i> Bagikan
                 </button>
                 <button id="download-gif-btn" class="btn-secondary btn-large">
                     <i data-lucide="clapperboard"></i> Download GIF
                 </button>
                 <button id="retake-btn" class="btn-secondary btn-large">
-                    <i data-lucide="rotate-ccw"></i> Take New Photos
+                    <i data-lucide="rotate-ccw"></i> Ambil Ulang
                 </button>
             </div>
         </section>
@@ -474,7 +505,7 @@
     <!-- Lightbox Viewing Modal (for saved gallery items) -->
     <div id="view-modal" class="modal-overlay hidden">
         <div class="modal-content glass-panel">
-            <button id="close-view-btn" class="modal-close" title="Tutup">
+            <button id="close-view-btn" class="modal-close" title="Tutup" aria-label="Tutup modal">
                 <i data-lucide="x"></i>
             </button>
             <h2 class="modal-title">Simpan & Bagikan Hasil Foto ✨</h2>
@@ -538,6 +569,10 @@
                 <button id="close-welcome-btn" class="btn-primary btn-large btn-glow start-studio-btn">
                     Mulai Pose Sekarang! <i data-lucide="camera" class="btn-camera-icon"></i>
                 </button>
+                <p class="welcome-privacy-note">
+                    <i data-lucide="shield-check"></i>
+                    <span>100% diproses di browser kamu — foto tidak diunggah ke server.</span>
+                </p>
             </div>
             
             <!-- Right Side: Live Visual Collage Showcase -->
@@ -580,7 +615,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=41"></script>
+    <script src="app.js?v=42"></script>
     <script>
         // Init Lucide icon elements
         if (typeof lucide !== 'undefined') {
