@@ -532,26 +532,24 @@ document.addEventListener('DOMContentLoaded', () => {
             ]
         },
         tpl_night_movie: {
-            label: 'Night Movie Double — Bioskop (6 Foto)',
+            label: 'Night Movie — Bioskop (6 Foto)',
             count: 6,
             fileSlug: 'night_movie',
             overlaySrc: 'assets/templates/tpl_night_movie.png',
-            width: 683,
+            width: 682,
             height: 1024,
             outputScale: 1.5,
             slots: [
-                { x: 43, y: 216, w: 268, h: 194 },
-                { x: 43, y: 422, w: 268, h: 208 },
-                { x: 43, y: 642, w: 268, h: 208 },
-                { x: 378, y: 216, w: 268, h: 193 },
-                { x: 378, y: 422, w: 269, h: 208 },
-                { x: 378, y: 642, w: 269, h: 208 }
+                { x: 44, y: 253, w: 288, h: 192 },
+                { x: 350, y: 253, w: 289, h: 192 },
+                { x: 44, y: 460, w: 288, h: 192 },
+                { x: 350, y: 460, w: 289, h: 192 },
+                { x: 44, y: 667, w: 288, h: 192 },
+                { x: 350, y: 667, w: 289, h: 192 }
             ],
             dateStamps: [
-                { x: 91, y: 129, align: 'center', size: 10, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 84, text: t => t.ticketDate },
-                { x: 91, y: 157, align: 'center', size: 13, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 82, text: t => t.time12 },
-                { x: 427, y: 129, align: 'center', size: 10, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 82, text: t => t.ticketDate },
-                { x: 427, y: 157, align: 'center', size: 13, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 80, text: t => t.time12 }
+                { x: 178.5, y: 161, align: 'center', size: 19.5, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 184, text: t => t.ticketDate },
+                { x: 178.5, y: 196, align: 'center', size: 21, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 180, text: t => t.time12 }
             ]
         },
         tpl_maroon_stamp: {
