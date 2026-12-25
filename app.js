@@ -70,7 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const downloadBtn = document.getElementById('download-btn');
     const shareBtn = document.getElementById('share-btn');
     const downloadGifBtn = document.getElementById('download-gif-btn');
-    const retakeBtn = document.getElementById('retake-btn');
     const retakeCameraBtn = document.getElementById('retake-camera-btn');
 
     // Modals
@@ -2001,11 +2000,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
-    retakeBtn.addEventListener('click', () => {
-        // Go back to step 1
-        navigateToStep(1);
-    });
 
     // Real Animated GIF compiler using gifshot — renders inside the ACTIVE SELECTED TEMPLATE!
     downloadGifBtn.addEventListener('click', async () => {
