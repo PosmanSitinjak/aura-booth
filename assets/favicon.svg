@@ -1,13 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#60a5fa"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
-  <path d="M22 19L25.2 15H38.8L42 19H48C50.2 19 52 20.8 52 23V43C52 45.2 50.2 47 48 47H16C13.8 47 12 45.2 12 43V23C12 20.8 13.8 19 16 19H22Z" fill="#ffffff"/>
-  <circle cx="32" cy="33" r="9" fill="#3b82f6"/>
-  <circle cx="32" cy="33" r="4.5" fill="#dbeafe"/>
-  <circle cx="44" cy="25" r="2.2" fill="#f472b6"/>
+  <rect width="64" height="64" rx="16" fill="#141413"/>
+  <path d="M22 19L25.2 15H38.8L42 19H48C50.2 19 52 20.8 52 23V43C52 45.2 50.2 47 48 47H16C13.8 47 12 45.2 12 43V23C12 20.8 13.8 19 16 19H22Z" fill="#f7f4ee"/>
+  <circle cx="32" cy="33" r="9" fill="#141413"/>
+  <circle cx="32" cy="33" r="4.2" fill="#f7f4ee"/>
+  <circle cx="44.5" cy="25" r="2.6" fill="#d94f30"/>
 </svg>

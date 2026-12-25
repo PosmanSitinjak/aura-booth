@@ -18,12 +18,19 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Step 1 Elements
     const startShootBtn = document.getElementById('start-shoot-btn');
+    const quickStartBtn = document.getElementById('quick-start-btn');
+    const dockSelectedName = document.getElementById('dock-selected-name');
+    const categoryTabs = document.querySelectorAll('.category-tab');
     const layoutCards = document.querySelectorAll('.layout-card');
+    const stepperItems = document.querySelectorAll('.stepper-item');
+    const stepperStep3 = document.getElementById('stepper-step-3');
     
     // Step 2 Elements
     const backToLayoutBtn = document.getElementById('back-to-layout-btn');
     const activeLayoutDisplayText = document.getElementById('active-layout-display-text');
     const photoCountBadge = document.getElementById('photo-count-badge');
+    const livePosesStrip = document.getElementById('live-poses-strip');
+    const livePosesCounter = document.getElementById('live-poses-counter');
     const countdownDurationSelect = document.getElementById('countdown-duration');
     const cameraSelect = document.getElementById('camera-select');
     const startCameraBtn = document.getElementById('start-camera-btn');
@@ -63,6 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const frameColorGroup = document.getElementById('frame-color-group');
     const framePatternGroup = document.getElementById('frame-pattern-group');
     const stickerThemeGroup = document.getElementById('sticker-theme-group');
+    const classicCustomizerSections = document.getElementById('classic-customizer-sections');
+    const editorLayoutSwitcher = document.getElementById('editor-layout-switcher');
+    const editorSwitcherGroup = document.getElementById('editor-switcher-group');
+    const editorActiveTag = document.getElementById('editor-active-tag');
+    const editorFilterPills = document.querySelectorAll('.editor-pill');
     const fixedBgNote = document.getElementById('fixed-bg-note');
     
     const uploadTriggerBtn = document.getElementById('upload-trigger-btn');
@@ -89,7 +101,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let cameraStream = null;
     let streamActive = false;
     let activeFilter = 'normal';
-    let activeLayout = 'collage'; // matches selected card data-layout
+    const initialActiveCard = document.querySelector('.layout-card.active');
+    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_about_you';
     let activeFramePreset = 'white';
     let activePattern = 'none';
     let isCapturing = false;
@@ -382,19 +395,107 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function updateStepperUI() {
+        stepperItems.forEach(btn => {
+            const target = parseInt(btn.getAttribute('data-step-target'), 10);
+            const isActive = target === activeStep;
+            const isCompleted = target < activeStep || (target === 3 && capturedFrames.length > 0 && activeStep !== 3);
+            btn.classList.toggle('active', isActive);
+            btn.classList.toggle('completed', isCompleted);
+            if (isActive) {
+                btn.setAttribute('aria-current', 'step');
+            } else {
+                btn.removeAttribute('aria-current');
+            }
+        });
+        if (stepperStep3) {
+            stepperStep3.disabled = capturedFrames.length === 0;
+        }
+    }
+
+    function renderLivePosesStrip(activeIndex = -1) {
+        if (!livePosesStrip) return;
+        const total = getPhotoCount(activeLayout);
+        const showFrames = isCapturing || capturedFrames.length === total;
+        livePosesStrip.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'live-pose-slot';
+            const frame = showFrames ? capturedFrames[i] : null;
+            if (frame) {
+                slot.classList.add('filled');
+                const thumb = document.createElement('img');
+                thumb.src = frame.toDataURL('image/jpeg', 0.65);
+                thumb.alt = `Pose ${i + 1}`;
+                slot.appendChild(thumb);
+            } else {
+                if (i === activeIndex) slot.classList.add('current');
+                slot.textContent = String(i + 1).padStart(2, '0');
+            }
+            livePosesStrip.appendChild(slot);
+        }
+        if (livePosesCounter) {
+            const filledCount = showFrames ? Math.min(capturedFrames.length, total) : 0;
+            livePosesCounter.textContent = `${filledCount} / ${total}`;
+        }
+    }
+
+    function renderEditorLayoutSwitcher() {
+        if (!editorLayoutSwitcher) return;
+        const poseCount = capturedFrames.length;
+        const matchingKeys = Object.keys(LAYOUT_CONFIGS).filter(k => LAYOUT_CONFIGS[k].count === poseCount);
+        editorLayoutSwitcher.innerHTML = '';
+        if (editorSwitcherGroup) {
+            editorSwitcherGroup.classList.toggle('hidden', matchingKeys.length <= 1);
+        }
+        matchingKeys.forEach(key => {
+            const cfg = LAYOUT_CONFIGS[key];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'switcher-chip' + (key === activeLayout ? ' active' : '');
+            btn.textContent = cfg.label.replace(/\s*\(\d+\s*Foto\)/i, '');
+            btn.addEventListener('click', () => {
+                activeLayout = key;
+                syncSelectedLayoutCard(key);
+                updateEditorLayoutUI();
+                refreshEditorPreview();
+                ensureActiveTemplateLoaded();
+            });
+            editorLayoutSwitcher.appendChild(btn);
+        });
+    }
+
+    function syncSelectedLayoutCard(layoutKey) {
+        layoutCards.forEach(c => {
+            const match = c.getAttribute('data-layout') === layoutKey;
+            c.classList.toggle('active', match);
+            c.setAttribute('aria-pressed', String(match));
+        });
+        if (dockSelectedName) {
+            dockSelectedName.textContent = getLayoutLabel(layoutKey);
+        }
+    }
+
     function updateEditorLayoutUI() {
         const cfg = getLayoutConfig(activeLayout);
         const isFixed = Boolean(cfg.fixedBackground);
         const isTemplate = Boolean(cfg.overlaySrc);
-        if (frameColorGroup) frameColorGroup.classList.toggle('is-disabled', isFixed);
-        if (framePatternGroup) framePatternGroup.classList.toggle('is-disabled', isFixed);
+        if (classicCustomizerSections) {
+            classicCustomizerSections.classList.toggle('hidden', isTemplate);
+        }
+        if (frameColorGroup) frameColorGroup.classList.toggle('is-disabled', isFixed && !isTemplate);
+        if (framePatternGroup) framePatternGroup.classList.toggle('is-disabled', isFixed && !isTemplate);
         if (stickerThemeGroup) stickerThemeGroup.classList.toggle('is-disabled', isTemplate);
+        if (editorActiveTag) {
+            editorActiveTag.textContent = `${cfg.count} POSE`;
+        }
         if (fixedBgNote) {
             fixedBgNote.classList.toggle('hidden', !isFixed);
             fixedBgNote.textContent = isTemplate
-                ? 'Template ini memiliki desain bingkai tetap (siap pakai). Kamu masih bisa memilih filter foto di langkah kamera atau langsung mengunduh hasilnya.'
-                : 'Layout ini menggunakan desain latar film tetap, sehingga pilihan warna dan motif frame dinonaktifkan.';
+                ? 'Template ini memiliki desain bingkai siap pakai. Kamu tetap bisa mengganti filter warna atau mencoba template lain di atas tanpa foto ulang.'
+                : 'Layout Film Strip menggunakan latar film gelap tetap; warna & motif frame dinonaktifkan, tetapi teks dan stiker tetap bisa diatur.';
         }
+        renderEditorLayoutSwitcher();
         updateGifButtonState();
     }
 
@@ -501,6 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (stepNum === 2) {
             step2.classList.add('active');
             updateLayoutDetails();
+            renderLivePosesStrip(-1);
             if (getLayoutConfig(activeLayout).overlaySrc) {
                 getTemplateImage(activeLayout);
             }
@@ -513,6 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshEditorPreview();
             ensureActiveTemplateLoaded();
         }
+        updateStepperUI();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -528,21 +631,52 @@ document.addEventListener('DOMContentLoaded', () => {
         activeLayoutDisplayText.textContent = getLayoutLabel(activeLayout);
         const count = getPhotoCount(activeLayout);
         photoCountBadge.textContent = count;
+        if (dockSelectedName) {
+            dockSelectedName.textContent = getLayoutLabel(activeLayout);
+        }
     }
 
     function selectLayoutCard(card) {
-        layoutCards.forEach(c => {
-            c.classList.remove('active');
-            c.setAttribute('aria-pressed', 'false');
-        });
-        card.classList.add('active');
-        card.setAttribute('aria-pressed', 'true');
-        activeLayout = card.getAttribute('data-layout');
+        const layoutKey = card.getAttribute('data-layout');
+        activeLayout = layoutKey;
+        syncSelectedLayoutCard(layoutKey);
     }
 
-    // Step 1: Layout Selection click & keyboard handler
+    // Step 1: Category Filter Tabs
+    categoryTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const cat = tab.getAttribute('data-category');
+            categoryTabs.forEach(t => {
+                const isAct = t === tab;
+                t.classList.toggle('active', isAct);
+                t.setAttribute('aria-selected', String(isAct));
+            });
+            layoutCards.forEach(card => {
+                const cardCat = card.getAttribute('data-category');
+                const show = cat === 'all' || cardCat === cat;
+                card.classList.toggle('hidden', !show);
+            });
+        });
+    });
+
+    // Header 3-Step Stepper Navigation
+    stepperItems.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = parseInt(btn.getAttribute('data-step-target'), 10);
+            if (target === 3 && capturedFrames.length === 0) return;
+            if (target === 2) initAudio();
+            navigateToStep(target);
+        });
+    });
+
+    // Step 1: Layout Selection click, double-click & keyboard handler
     layoutCards.forEach(card => {
         card.addEventListener('click', () => selectLayoutCard(card));
+        card.addEventListener('dblclick', () => {
+            selectLayoutCard(card);
+            initAudio();
+            navigateToStep(2);
+        });
         card.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -550,6 +684,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    if (quickStartBtn) {
+        quickStartBtn.addEventListener('click', () => {
+            initAudio();
+            navigateToStep(2);
+        });
+    }
 
     startShootBtn.addEventListener('click', () => {
         initAudio();
@@ -812,6 +953,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cancelCaptureBtn) {
         cancelCaptureBtn.addEventListener('click', () => {
             cancelCapture();
+            capturedFrames = [];
+            renderLivePosesStrip(-1);
+            updateStepperUI();
         });
     }
 
@@ -874,7 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tempCanvas.width = Math.max(1, Math.round(srcW * scale));
                 tempCanvas.height = Math.max(1, Math.round(srcH * scale));
                 const tempCtx = tempCanvas.getContext('2d');
-                tempCtx.filter = getCanvasFilterString(activeFilter);
+                // Store raw unfiltered frame so filters can be changed non-destructively in Step 3
                 tempCtx.drawImage(srcImg, 0, 0, tempCanvas.width, tempCanvas.height);
                 capturedFrames.push(tempCanvas);
             }
@@ -954,17 +1098,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Filter Buttons selector
+    function setActiveFilter(filter) {
+        activeFilter = filter || 'normal';
+        document.querySelectorAll('.filter-btn').forEach(b => {
+            const match = b.getAttribute('data-filter') === activeFilter;
+            b.classList.toggle('active', match);
+            b.setAttribute('aria-pressed', String(match));
+        });
+        editorFilterPills.forEach(p => {
+            p.classList.toggle('active', p.getAttribute('data-filter') === activeFilter);
+        });
+        if (activeStep === 3 && capturedFrames.length > 0) {
+            refreshEditorPreview();
+        }
+    }
+
+    // Filter Buttons selector (Step 2)
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('.filter-btn').forEach(b => {
-                b.classList.remove('active');
-                b.setAttribute('aria-pressed', 'false');
-            });
-            const target = e.currentTarget;
-            target.classList.add('active');
-            target.setAttribute('aria-pressed', 'true');
-            activeFilter = target.getAttribute('data-filter');
+            setActiveFilter(e.currentTarget.getAttribute('data-filter'));
+        });
+    });
+
+    // Non-destructive Filter Pills (Step 3)
+    editorFilterPills.forEach(pill => {
+        pill.addEventListener('click', (e) => {
+            setActiveFilter(e.currentTarget.getAttribute('data-filter'));
         });
     });
 
@@ -978,6 +1137,7 @@ document.addEventListener('DOMContentLoaded', () => {
             cancelCaptureBtn.classList.remove('hidden');
         }
         capturedFrames = [];
+        renderLivePosesStrip(0);
         
         initAudio();
         
@@ -988,6 +1148,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         for (let i = 0; i < photoCount; i++) {
             if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
+            renderLivePosesStrip(i);
             indicatorText.textContent = `Mengambil Foto ${i + 1}/${photoCount}`;
             
             // Countdown beep loop
@@ -1024,6 +1185,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const frame = captureFrameFromVideo();
             capturedFrames.push(frame);
+            renderLivePosesStrip(i + 1);
             
             await delay(400);
             if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
@@ -1065,9 +1227,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tempCtx.scale(-1, 1);
         }
         
-        tempCtx.filter = getCanvasFilterString(activeFilter);
-        
-        // Aspect ratio cover cropping logic
+        // Store raw unfiltered frame so Step 3 filter switcher works non-destructively
         drawImageCover(tempCtx, video, 0, 0, tempCanvas.width, tempCanvas.height);
         
         return tempCanvas;
@@ -1272,6 +1432,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const bleed = isOverlayTemplate ? Math.ceil(2 * scale) : 0;
+        const filterStr = getCanvasFilterString(activeFilter);
         slots.forEach((slot, i) => {
             const frame = frames[i];
             if (!frame) return;
@@ -1281,6 +1442,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 sCtx.roundRect(slot.x, slot.y, slot.w, slot.h, slot.radius ?? defaultRadius);
                 sCtx.clip();
             }
+            sCtx.filter = filterStr;
             drawImageCover(sCtx, frame, slot.x - bleed, slot.y - bleed, slot.w + (bleed * 2), slot.h + (bleed * 2));
             sCtx.restore();
         });
@@ -1349,14 +1511,15 @@ document.addEventListener('DOMContentLoaded', () => {
         sCtx.clip();
         
         const frameImg = capturedFrames[photoIndex];
-        // Aspect ratio cover cropping to prevent stretching inside GIF frame
+        // Apply non-destructive filter + aspect ratio cover cropping inside GIF frame
+        sCtx.filter = getCanvasFilterString(activeFilter);
         drawImageCover(sCtx, frameImg, px, py, photoW, photoH);
         sCtx.restore();
         
         // 3. Draw a stamp text at the bottom
         let stampText = stampTextInput.value.trim().toUpperCase() || 'AURA BOOTH';
         sCtx.fillStyle = isDarkFrameBackground(false) ? '#cbd5e1' : '#475569';
-        sCtx.font = 'bold 14px "Syne", "Outfit", sans-serif';
+        sCtx.font = 'bold 14px "Playfair Display", Georgia, serif';
         sCtx.textAlign = 'center';
         sCtx.letterSpacing = '0.15em';
         sCtx.fillText(stampText, w / 2, h - 35);
@@ -1795,14 +1958,14 @@ document.addEventListener('DOMContentLoaded', () => {
         sCtx.fillStyle = textColor;
         sCtx.textAlign = 'center';
         
-        sCtx.font = 'bold 24px Georgia, serif';
+        sCtx.font = 'bold 24px "Playfair Display", Georgia, serif';
         sCtx.letterSpacing = '2px';
         sCtx.fillText(text, w / 2, y);
         
         if (hasDate) {
             const today = new Date();
             const dateStr = `${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getDate().toString().padStart(2, '0')}/${today.getFullYear()}`;
-            sCtx.font = '500 13px "Outfit", sans-serif';
+            sCtx.font = '500 13px "Plus Jakarta Sans", sans-serif';
             sCtx.fillStyle = darkBg ? '#cbd5e1' : '#475569';
             sCtx.fillText(dateStr, w / 2, y + 25);
         }
@@ -2280,36 +2443,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Welcome Announcement Modal closing handler
-    const welcomeModal = document.getElementById('welcome-modal');
-    const closeWelcomeBtn = document.getElementById('close-welcome-btn');
-    if (welcomeModal && closeWelcomeBtn) {
-        closeWelcomeBtn.addEventListener('click', () => {
-            welcomeModal.classList.add('hidden');
-        });
-
-        // 1. Mouse Parallax effect on floating blobs
-        welcomeModal.addEventListener('mousemove', (e) => {
-            const width = window.innerWidth;
-            const height = window.innerHeight;
-            const moveX = (e.clientX / width) - 0.5;
-            const moveY = (e.clientY / height) - 0.5;
-            
-            const blob1 = welcomeModal.querySelector('.blob-1');
-            const blob2 = welcomeModal.querySelector('.blob-2');
-            const blob3 = welcomeModal.querySelector('.blob-3');
-            
-            if (blob1) blob1.style.transform = `translate(${moveX * 50}px, ${moveY * 50}px)`;
-            if (blob2) blob2.style.transform = `translate(${moveX * -70}px, ${moveY * -70}px)`;
-            if (blob3) blob3.style.transform = `translate(${moveX * 30}px, ${moveY * 30}px)`;
-        });
-    }
-
     // --- Startups Setup ---
+    syncSelectedLayoutCard(activeLayout);
+    updateStepperUI();
     renderGallery();
-    // Sticker theme sprites are lazy-loaded in getThemeImage() when a user selects a theme
-    // to save initial bandwidth and avoid blocking the main thread on page load.
-    
-    // No automatic camera query at startup to prevent rendering loop termination.
-    // Camera is activated dynamically in Step 2.
+    // Sticker theme sprites & template overlays are lazy-loaded when selected
+    // to keep initial page load fast and responsive.
 });
