@@ -42,9 +42,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const mirrorToggleBtn = document.getElementById('mirror-toggle-btn');
     const muteToggleBtn = document.getElementById('mute-toggle-btn');
     const cancelCaptureBtn = document.getElementById('cancel-capture-btn');
-    const uploadPhotosBtn = document.getElementById('upload-photos-btn');
-    const placeholderUploadBtn = document.getElementById('placeholder-upload-btn');
-    const uploadPhotosInput = document.getElementById('upload-photos-input');
     
     const video = document.getElementById('webcam');
     const canvas = document.getElementById('filter-canvas');
@@ -1354,80 +1351,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderLiveTemplatePreview();
             updateStepperUI();
             showStudioToast('Sesi foto dibatalkan');
-        });
-    }
-
-    function openUploadPicker() {
-        if (uploadPhotosInput) {
-            uploadPhotosInput.click();
-        }
-    }
-
-    if (uploadPhotosBtn) {
-        uploadPhotosBtn.addEventListener('click', openUploadPicker);
-    }
-    if (placeholderUploadBtn) {
-        placeholderUploadBtn.addEventListener('click', openUploadPicker);
-    }
-
-    if (uploadPhotosInput) {
-        uploadPhotosInput.addEventListener('change', async (e) => {
-            const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
-            uploadPhotosInput.value = '';
-            if (files.length === 0) return;
-
-            const needed = getPhotoCount(activeLayout);
-            const loadedImgs = [];
-            for (const file of files.slice(0, needed)) {
-                try {
-                    const img = await new Promise((resolve, reject) => {
-                        const url = URL.createObjectURL(file);
-                        const image = new Image();
-                        image.onload = () => {
-                            URL.revokeObjectURL(url);
-                            resolve(image);
-                        };
-                        image.onerror = () => {
-                            URL.revokeObjectURL(url);
-                            reject(new Error('Gagal membaca gambar'));
-                        };
-                        image.src = url;
-                    });
-                    loadedImgs.push(img);
-                } catch (err) {
-                    console.warn('Skipping unreadable image file:', file.name, err);
-                }
-            }
-
-            if (loadedImgs.length === 0) {
-                alert('Tidak ada gambar valid yang bisa dimuat.');
-                return;
-            }
-
-            capturedFrames = [];
-            const maxDim = 2048;
-            for (let i = 0; i < needed; i++) {
-                const srcImg = loadedImgs[i % loadedImgs.length];
-                // Preserve original aspect ratio up to 2048px HD so layout slots crop only once
-                const srcW = srcImg.naturalWidth || srcImg.width;
-                const srcH = srcImg.naturalHeight || srcImg.height;
-                const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = Math.max(1, Math.round(srcW * scale));
-                tempCanvas.height = Math.max(1, Math.round(srcH * scale));
-                const tempCtx = tempCanvas.getContext('2d');
-                tempCtx.imageSmoothingEnabled = true;
-                tempCtx.imageSmoothingQuality = 'high';
-                // Store raw unfiltered frame so filters can be changed non-destructively in Step 3
-                tempCtx.drawImage(srcImg, 0, 0, tempCanvas.width, tempCanvas.height);
-                capturedFrames.push(tempCanvas);
-            }
-
-            cancelCapture();
-            sessionCapturedAt = new Date();
-            currentSessionGalleryId = sessionCapturedAt.getTime();
-            clearEditorStickers();
-            navigateToStep(3);
         });
     }
 

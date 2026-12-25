@@ -50,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
 
-    <link rel="stylesheet" href="style.css?v=47">
+    <link rel="stylesheet" href="style.css?v=48">
 </head>
 <body>
     <!-- Minimal Editorial Header -->
@@ -515,13 +515,10 @@
                                 <i data-lucide="camera" class="placeholder-icon"></i>
                             </div>
                             <h3>Hubungkan Kameramu</h3>
-                            <p>Izinkan akses kamera di browser untuk mulai sesi foto, atau langsung unggah foto dari galerimu.</p>
+                            <p>Izinkan akses kamera di browser untuk mulai sesi foto langsung dengan live template preview.</p>
                             <div class="placeholder-actions">
                                 <button id="start-camera-btn" class="btn-coral">
                                     <i data-lucide="video"></i> Aktifkan Kamera
-                                </button>
-                                <button type="button" id="placeholder-upload-btn" class="btn-dark-outline">
-                                    <i data-lucide="image-plus"></i> Unggah dari Galeri
                                 </button>
                             </div>
                         </div>
@@ -646,10 +643,6 @@
                             <button type="button" id="cancel-capture-btn" class="btn-danger-outline btn-full hidden">
                                 <i data-lucide="x-circle"></i> Batalkan Sesi
                             </button>
-                            <button type="button" id="upload-photos-btn" class="btn-outline btn-full" title="Buat hasil foto dari gambar di perangkat">
-                                <i data-lucide="image-plus"></i> Unggah dari Galeri
-                            </button>
-                            <input type="file" id="upload-photos-input" accept="image/*" multiple class="hidden">
                         </div>
                     </div>
                 </aside>
@@ -804,7 +797,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=71"></script>
+    <script src="app.js?v=72"></script>
     <script>
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
