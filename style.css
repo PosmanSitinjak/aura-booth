@@ -1073,17 +1073,82 @@ input:focus-visible,
 .studio-stage {
     background: var(--bg-stage);
     border-radius: 18px;
-    padding: 2.25rem;
+    padding: 1.5rem 2.25rem 2.25rem;
     min-height: 74vh;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 1.2rem;
+}
+
+/* Photo vs Live GIF Boomerang Preview Toggle */
+.stage-mode-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    box-shadow: 0 4px 14px rgba(20, 20, 19, 0.06);
+}
+.stage-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    padding: 0.48rem 1rem;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    transition: all var(--t);
+}
+.stage-mode-btn svg {
+    width: 15px;
+    height: 15px;
+}
+.stage-mode-btn:hover:not(:disabled) {
+    color: var(--ink);
+}
+.stage-mode-btn.active {
+    background: var(--ink);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(20, 20, 19, 0.18);
+}
+.stage-mode-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
 }
 
 .preview-editor-wrapper {
     position: relative;
     max-width: 100%;
     display: inline-block;
+}
+.gif-live-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.68rem;
+    border-radius: 99px;
+    background: rgba(20, 20, 19, 0.84);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
 .compiled-preview-container {
     position: relative;
@@ -1093,36 +1158,13 @@ input:focus-visible,
     background: #ffffff;
     box-shadow: 0 24px 60px rgba(20, 20, 19, 0.2), 0 4px 12px rgba(20, 20, 19, 0.08);
 }
-#compiled-preview-img {
+#compiled-preview-img,
+#gif-preview-img {
     max-width: 100%;
-    max-height: 74vh;
+    max-height: 68vh;
     display: block;
     height: auto;
     object-fit: contain;
-}
-
-/* Instant Template Switcher Chips */
-.editor-switcher-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-}
-.switcher-chip {
-    border: 1px solid var(--line-strong);
-    background: var(--bg-page);
-    color: var(--ink-2);
-    padding: 0.44rem 0.82rem;
-    border-radius: 99px;
-    font-size: 0.77rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all var(--t);
-}
-.switcher-chip:hover { border-color: var(--ink); color: var(--ink); }
-.switcher-chip.active {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #ffffff;
 }
 
 /* Analog Film Grain Effect Toggle Card */

@@ -50,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
 
-    <link rel="stylesheet" href="style.css?v=45">
+    <link rel="stylesheet" href="style.css?v=46">
 </head>
 <body>
     <!-- Minimal Editorial Header -->
@@ -654,12 +654,25 @@
             </div>
 
             <div class="editor-layout">
-                <!-- Left: Calm Matte Print Desk -->
+                <!-- Left: Calm Matte Print Desk (Photo & Live GIF Preview) -->
                 <div class="editor-left-pane">
                     <div class="studio-stage">
+                        <div class="stage-mode-bar" id="stage-mode-bar" role="tablist" aria-label="Mode tampilan hasil">
+                            <button type="button" class="stage-mode-btn active" data-stage-mode="photo" role="tab" aria-selected="true">
+                                <i data-lucide="image"></i> Hasil Foto
+                            </button>
+                            <button type="button" class="stage-mode-btn" data-stage-mode="gif" id="stage-gif-tab" role="tab" aria-selected="false">
+                                <i data-lucide="clapperboard"></i> Preview GIF
+                            </button>
+                        </div>
+
                         <div class="preview-editor-wrapper">
+                            <span id="gif-live-badge" class="gif-live-badge hidden">
+                                <span class="live-dot"></span> GIF BOOMERANG
+                            </span>
                             <div class="compiled-preview-container" id="preview-container">
                                 <img id="compiled-preview-img" src="" alt="Hasil foto Aura Booth">
+                                <img id="gif-preview-img" class="hidden" src="" alt="Preview animasi GIF Boomerang Aura Booth">
                                 <!-- Draggable stickers append here -->
                             </div>
                         </div>
@@ -669,15 +682,6 @@
                 <!-- Right: Clean Editorial Inspector -->
                 <aside class="editor-right-pane">
                     <div class="inspector-panel">
-                        <!-- Instant Same-Pose Template Switcher -->
-                        <div class="inspector-section" id="editor-switcher-group">
-                            <div class="section-row-label">
-                                <label class="group-label">Ganti Template</label>
-                                <span class="label-hint">tanpa foto ulang</span>
-                            </div>
-                            <div class="editor-switcher-grid" id="editor-layout-switcher"></div>
-                        </div>
-
                         <!-- Non-Destructive Real Portrait Filter Swatches -->
                         <div class="inspector-section">
                             <label class="group-label">Filter Warna Foto</label>
@@ -780,7 +784,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=66"></script>
+    <script src="app.js?v=67"></script>
     <script>
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();

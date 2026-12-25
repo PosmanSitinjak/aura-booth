@@ -56,10 +56,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step 3 Elements
     const previewContainer = document.getElementById('preview-container');
     const compiledPreviewImg = document.getElementById('compiled-preview-img');
+    const gifPreviewImg = document.getElementById('gif-preview-img');
+    const gifLiveBadge = document.getElementById('gif-live-badge');
+    const stageModeBtns = document.querySelectorAll('.stage-mode-btn');
+    const stageGifTab = document.getElementById('stage-gif-tab');
     const applyGrainCheckbox = document.getElementById('apply-grain');
 
-    const editorLayoutSwitcher = document.getElementById('editor-layout-switcher');
-    const editorSwitcherGroup = document.getElementById('editor-switcher-group');
     const editorActiveTag = document.getElementById('editor-active-tag');
     const editorFilterPills = document.querySelectorAll('.editor-pill');
 
@@ -91,6 +93,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let cameraRequestId = 0;
     let liveTemplateFrameTick = 0;
     let liveTargetSlotIndex = 0;
+    let editorPreviewMode = 'photo';
+    let gifPreviewFrames = [];
+    let gifPreviewFrameIdx = 0;
+    let gifPreviewTimerId = null;
 
     let audioCtx = null;
     let soundEnabled = true;
@@ -719,31 +725,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function renderEditorLayoutSwitcher() {
-        if (!editorLayoutSwitcher) return;
-        const poseCount = capturedFrames.length;
-        const matchingKeys = Object.keys(LAYOUT_CONFIGS).filter(k => LAYOUT_CONFIGS[k].count === poseCount);
-        editorLayoutSwitcher.innerHTML = '';
-        if (editorSwitcherGroup) {
-            editorSwitcherGroup.classList.toggle('hidden', matchingKeys.length <= 1);
-        }
-        matchingKeys.forEach(key => {
-            const cfg = LAYOUT_CONFIGS[key];
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'switcher-chip' + (key === activeLayout ? ' active' : '');
-            btn.textContent = cfg.label.replace(/\s*\(\d+\s*Foto\)/i, '');
-            btn.addEventListener('click', () => {
-                activeLayout = key;
-                syncSelectedLayoutCard(key);
-                updateEditorLayoutUI();
-                refreshEditorPreview();
-                ensureActiveTemplateLoaded();
-            });
-            editorLayoutSwitcher.appendChild(btn);
-        });
-    }
-
     function syncSelectedLayoutCard(layoutKey) {
         layoutCards.forEach(c => {
             const match = c.getAttribute('data-layout') === layoutKey;
@@ -751,18 +732,80 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function stopGifPreviewLoop() {
+        if (gifPreviewTimerId !== null) {
+            clearInterval(gifPreviewTimerId);
+            gifPreviewTimerId = null;
+        }
+    }
+
+    function startGifPreviewLoop() {
+        stopGifPreviewLoop();
+        if (!gifPreviewImg || gifPreviewFrames.length === 0) return;
+        gifPreviewFrameIdx = 0;
+        gifPreviewImg.src = gifPreviewFrames[0];
+        if (gifPreviewFrames.length > 1) {
+            gifPreviewTimerId = setInterval(() => {
+                if (activeStep !== 3 || editorPreviewMode !== 'gif' || gifPreviewFrames.length === 0) {
+                    stopGifPreviewLoop();
+                    return;
+                }
+                gifPreviewFrameIdx = (gifPreviewFrameIdx + 1) % gifPreviewFrames.length;
+                gifPreviewImg.src = gifPreviewFrames[gifPreviewFrameIdx];
+            }, 340);
+        }
+    }
+
+    function setEditorPreviewMode(mode) {
+        const canMakeGif = capturedFrames.length >= 2;
+        editorPreviewMode = (mode === 'gif' && canMakeGif) ? 'gif' : 'photo';
+
+        stageModeBtns.forEach(btn => {
+            const isAct = btn.getAttribute('data-stage-mode') === editorPreviewMode;
+            btn.classList.toggle('active', isAct);
+            btn.setAttribute('aria-selected', String(isAct));
+        });
+
+        const showGif = editorPreviewMode === 'gif';
+        if (compiledPreviewImg) compiledPreviewImg.classList.toggle('hidden', showGif);
+        if (gifPreviewImg) gifPreviewImg.classList.toggle('hidden', !showGif);
+        if (gifLiveBadge) gifLiveBadge.classList.toggle('hidden', !showGif);
+
+        if (showGif) {
+            gifPreviewFrames = buildTemplateGifSequence().frames;
+            startGifPreviewLoop();
+        } else {
+            stopGifPreviewLoop();
+        }
+    }
+
+    stageModeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            setEditorPreviewMode(btn.getAttribute('data-stage-mode'));
+        });
+    });
+
     function updateEditorLayoutUI() {
         const cfg = getLayoutConfig(activeLayout);
         if (editorActiveTag) {
             editorActiveTag.textContent = `Siap Disimpan • ${cfg.count} Pose`;
         }
-        renderEditorLayoutSwitcher();
         updateGifButtonState();
     }
 
     function updateGifButtonState() {
-        if (!downloadGifBtn || isCompilingGif) return;
         const canMakeGif = capturedFrames.length >= 2;
+        if (stageGifTab) {
+            stageGifTab.disabled = !canMakeGif;
+            stageGifTab.title = canMakeGif
+                ? 'Lihat preview animasi GIF Boomerang di dalam template'
+                : 'Preview GIF memerlukan minimal 2 pose foto';
+        }
+        if (!canMakeGif && editorPreviewMode === 'gif') {
+            setEditorPreviewMode('photo');
+        }
+        if (!downloadGifBtn || isCompilingGif) return;
         downloadGifBtn.disabled = !canMakeGif;
         downloadGifBtn.title = canMakeGif
             ? 'Unduh animasi GIF Boomerang dari foto sesi ini'
@@ -859,9 +902,11 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (stepNum === 1) {
             step1.classList.add('active');
+            stopGifPreviewLoop();
             stopCamera();
         } else if (stepNum === 2) {
             step2.classList.add('active');
+            stopGifPreviewLoop();
             liveTargetSlotIndex = 0;
             updateLayoutDetails();
             renderLivePosesStrip(-1);
@@ -876,6 +921,7 @@ document.addEventListener('DOMContentLoaded', () => {
             step3.classList.add('active');
             stopCamera();
             updateEditorLayoutUI();
+            setEditorPreviewMode('photo');
             // Trigger compile for the editor view & lazy-load overlay template if needed
             refreshEditorPreview();
             ensureActiveTemplateLoaded();
@@ -1547,10 +1593,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Studio Editor re-rendering logic ---
+    function buildTemplateGifSequence() {
+        if (capturedFrames.length < 2) return { frames: [], gifW: 0, gifH: 0 };
+        const geom = buildLayoutGeometry(activeLayout);
+        const fitScale = Math.min(1, 460 / geom.width, 680 / geom.height);
+        const gifW = Math.max(120, Math.round((geom.width * fitScale) / 2) * 2);
+        const gifH = Math.max(120, Math.round((geom.height * fitScale) / 2) * 2);
+
+        const poseTotal = capturedFrames.length;
+        const slotCount = geom.slots.length;
+        const baseFrames = [];
+        for (let shift = 0; shift < poseTotal; shift++) {
+            const shiftedFrames = [];
+            for (let s = 0; s < slotCount; s++) {
+                shiftedFrames.push(capturedFrames[(s + shift) % poseTotal]);
+            }
+            const frameCanvas = renderCollageToCanvas(shiftedFrames, {
+                targetWidth: gifW,
+                targetHeight: gifH,
+                skipGrain: false,
+                drawPlacedStickers: true
+            });
+            baseFrames.push(frameCanvas.toDataURL('image/jpeg', 0.9));
+        }
+
+        // Smooth Boomerang sequence: 0, 1, ..., N-1, N-2, ..., 1
+        const frames = [];
+        if (baseFrames.length > 2) {
+            for (let i = 0; i < baseFrames.length; i++) frames.push(baseFrames[i]);
+            for (let i = baseFrames.length - 2; i > 0; i--) frames.push(baseFrames[i]);
+        } else {
+            frames.push(...baseFrames);
+        }
+        return { frames, gifW, gifH };
+    }
+
     function refreshEditorPreview() {
         if (capturedFrames.length === 0) return;
         const compiledUrl = compileCollage(capturedFrames);
         compiledPreviewImg.src = compiledUrl;
+        if (editorPreviewMode === 'gif' && capturedFrames.length >= 2) {
+            gifPreviewFrames = buildTemplateGifSequence().frames;
+            startGifPreviewLoop();
+        }
     }
 
     if (applyGrainCheckbox) {
@@ -1941,44 +2026,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         await ensureActiveTemplateLoaded();
 
-        // 1. Compute exact aspect-preserved GIF dimensions matching the active template
-        const geom = buildLayoutGeometry(activeLayout);
-        const fitScale = Math.min(1, 460 / geom.width, 680 / geom.height);
-        const gifW = Math.max(120, Math.round((geom.width * fitScale) / 2) * 2);
-        const gifH = Math.max(120, Math.round((geom.height * fitScale) / 2) * 2);
+        // Build exact template-aware Boomerang frames (identical to Live Preview GIF!)
+        const { frames: gifFrames, gifW, gifH } = buildTemplateGifSequence();
 
-        // 2. Render each animation frame with the chosen template while cycling poses across slots
-        const poseTotal = capturedFrames.length;
-        const slotCount = geom.slots.length;
-        const baseFrames = [];
-        for (let shift = 0; shift < poseTotal; shift++) {
-            const shiftedFrames = [];
-            for (let s = 0; s < slotCount; s++) {
-                shiftedFrames.push(capturedFrames[(s + shift) % poseTotal]);
-            }
-            const frameCanvas = renderCollageToCanvas(shiftedFrames, {
-                targetWidth: gifW,
-                targetHeight: gifH,
-                skipGrain: true,
-                drawPlacedStickers: true
-            });
-            baseFrames.push(frameCanvas.toDataURL('image/jpeg', 0.9));
-        }
-
-        // 3. Create smooth Boomerang loop sequence: 0, 1, 2, ..., N-1, N-2, ..., 1
-        const gifFrames = [];
-        if (baseFrames.length > 2) {
-            for (let i = 0; i < baseFrames.length; i++) {
-                gifFrames.push(baseFrames[i]);
-            }
-            for (let i = baseFrames.length - 2; i > 0; i--) {
-                gifFrames.push(baseFrames[i]);
-            }
-        } else {
-            gifFrames.push(...baseFrames);
-        }
-
-        // 4. Compile animated GIF with exact template dimensions
+        // Compile animated GIF with exact template dimensions
         try {
             gifshot.createGIF({
                 images: gifFrames,
