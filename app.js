@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_night_movie_single.png',
             width: 341,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 31, y: 209, w: 277, h: 199 },
                 { x: 31, y: 421, w: 277, h: 213 },
@@ -248,7 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_spotify_player.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 66, y: 118, w: 550, h: 550 }
             ],
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_daily_times.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 48, y: 304, w: 284, h: 224 },
                 { x: 350, y: 304, w: 284, h: 224 },
@@ -281,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_boarding_pass.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 52, y: 290, w: 578, h: 268 },
                 { x: 52, y: 578, w: 578, h: 268 }
@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_polaroid_stack.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 60, y: 148, w: 258, h: 278 },
                 { x: 364, y: 148, w: 258, h: 278 },
@@ -316,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_kodak_gold.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 56, y: 74, w: 256, h: 192 },
                 { x: 56, y: 290, w: 256, h: 192 },
@@ -334,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_pastel_dream.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 40, y: 110, w: 288, h: 188 },
                 { x: 40, y: 314, w: 288, h: 188 },
@@ -352,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_happy_birthday.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 40, y: 176, w: 288, h: 204 },
                 { x: 40, y: 400, w: 288, h: 204 },
@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_cafe_menu.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 42, y: 172, w: 284, h: 204 },
                 { x: 42, y: 396, w: 284, h: 204 },
@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_magazine.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 32, y: 32, w: 618, h: 960 }
             ],
@@ -402,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_checker_pop.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 42, y: 114, w: 284, h: 186 },
                 { x: 42, y: 316, w: 284, h: 186 },
@@ -420,7 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_grad_edition.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 42, y: 172, w: 284, h: 204 },
                 { x: 42, y: 396, w: 284, h: 204 },
@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_family_grid.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 48, y: 178, w: 282, h: 224 },
                 { x: 352, y: 178, w: 282, h: 224 },
@@ -458,7 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_breaking_news.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 48, y: 290, w: 586, h: 292 },
                 { x: 48, y: 606, w: 586, h: 292 }
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_receipt.png',
             width: 360,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 38, y: 178, w: 284, h: 200 },
                 { x: 38, y: 394, w: 284, h: 200 },
@@ -491,7 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_y2k_cam.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 42, y: 124, w: 284, h: 186 },
                 { x: 42, y: 326, w: 284, h: 186 },
@@ -509,7 +509,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_love_letter.png',
             width: 368,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 42, y: 166, w: 284, h: 208 },
                 { x: 42, y: 394, w: 284, h: 208 },
@@ -526,7 +526,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_about_you.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 43, y: 293, w: 596, h: 310 }
             ],
@@ -541,7 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_best_time.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 47, y: 313, w: 443, h: 312 },
                 { x: 193, y: 711, w: 217, h: 218 },
@@ -558,7 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_night_movie.png',
             width: 682,
             height: 1024,
-            outputScale: 1.5,
+            outputScale: 2,
             slots: [
                 { x: 44, y: 253, w: 288, h: 192 },
                 { x: 350, y: 253, w: 289, h: 192 },
@@ -579,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_maroon_stamp.png',
             width: 370,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 56, y: 164, w: 259, h: 164 },
                 { x: 56, y: 348, w: 259, h: 164 },
@@ -597,7 +597,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_archive.png',
             width: 357,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 46, y: 119, w: 265, h: 233 },
                 { x: 46, y: 365, w: 265, h: 233 },
@@ -614,7 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_crimson_film.png',
             width: 363,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 69, y: 58, w: 231, h: 265 },
                 { x: 64, y: 318, w: 242, h: 289 },
@@ -631,7 +631,7 @@ document.addEventListener('DOMContentLoaded', () => {
             overlaySrc: 'assets/templates/tpl_memories.png',
             width: 307,
             height: 1024,
-            outputScale: 2,
+            outputScale: 2.5,
             slots: [
                 { x: 32, y: 223, w: 242, h: 185 },
                 { x: 32, y: 416, w: 242, h: 185 },
@@ -1113,8 +1113,13 @@ document.addEventListener('DOMContentLoaded', () => {
             captureBtn.removeAttribute('disabled');
         }
         
-        canvas.width = 640;
-        canvas.height = 480;
+        // Match viewfinder canvas to crisp HD 4:3 (up to 1280x960)
+        const vw = video.videoWidth || 1280;
+        const targetW = Math.min(1280, Math.max(960, vw));
+        canvas.width = targetW;
+        canvas.height = Math.round(targetW * 0.75);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         
         loadCameraDevices();
         if (renderLoopId === null) {
@@ -1154,7 +1159,10 @@ document.addEventListener('DOMContentLoaded', () => {
             video.srcObject = null;
             streamActive = false;
             
-            const constraints = {
+            const hdVideoConstraints = selectedDeviceId
+                ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+                : { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } };
+            const fallbackConstraints = {
                 video: selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : true,
                 audio: false
             };
@@ -1163,8 +1171,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error("API getUserMedia tidak didukung pada browser ini (pastikan koneksi aman HTTPS/localhost)");
             }
             
-            // Wait for user permission & stream acquisition FIRST (no premature timeout while user decides)
-            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            // Request Full HD stream first, gracefully falling back on devices with stricter drivers
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: hdVideoConstraints, audio: false });
+            } catch (hdErr) {
+                if (hdErr && (hdErr.name === 'OverconstrainedError' || hdErr.name === 'ConstraintNotSatisfiedError')) {
+                    stream = await navigator.mediaDevices.getUserMedia(fallbackConstraints);
+                } else {
+                    throw hdErr;
+                }
+            }
             
             // Abort if user navigated away or triggered a newer camera request while waiting for permission
             if (requestId !== cameraRequestId || activeStep !== 2) {
@@ -1388,10 +1405,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             capturedFrames = [];
-            const maxDim = 1280;
+            const maxDim = 2048;
             for (let i = 0; i < needed; i++) {
                 const srcImg = loadedImgs[i % loadedImgs.length];
-                // Preserve original aspect ratio up to 1280px so layout slots crop only once
+                // Preserve original aspect ratio up to 2048px HD so layout slots crop only once
                 const srcW = srcImg.naturalWidth || srcImg.width;
                 const srcH = srcImg.naturalHeight || srcImg.height;
                 const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
@@ -1399,6 +1416,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 tempCanvas.width = Math.max(1, Math.round(srcW * scale));
                 tempCanvas.height = Math.max(1, Math.round(srcH * scale));
                 const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.imageSmoothingEnabled = true;
+                tempCtx.imageSmoothingQuality = 'high';
                 // Store raw unfiltered frame so filters can be changed non-destructively in Step 3
                 tempCtx.drawImage(srcImg, 0, 0, tempCanvas.width, tempCanvas.height);
                 capturedFrames.push(tempCanvas);
@@ -1635,10 +1654,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function captureFrameFromVideo() {
+        // Capture at native HD webcam/phone resolution (capped at 1920px long edge for crisp detail)
+        const srcW = video.videoWidth || 1280;
+        const srcH = video.videoHeight || 960;
+        const maxEdge = 1920;
+        const capScale = Math.min(1, maxEdge / Math.max(srcW, srcH));
         const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = 640;
-        tempCanvas.height = 480;
+        tempCanvas.width = Math.max(1, Math.round(srcW * capScale));
+        tempCanvas.height = Math.max(1, Math.round(srcH * capScale));
         const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.imageSmoothingEnabled = true;
+        tempCtx.imageSmoothingQuality = 'high';
         
         // Selfie mirror scale (respect user mirror toggle)
         if (mirrorEnabled) {
@@ -1646,8 +1672,8 @@ document.addEventListener('DOMContentLoaded', () => {
             tempCtx.scale(-1, 1);
         }
         
-        // Store raw unfiltered frame so Step 3 filter switcher works non-destructively
-        drawImageCover(tempCtx, video, 0, 0, tempCanvas.width, tempCanvas.height);
+        // Store raw unfiltered full-resolution frame so Step 3 filters stay non-destructive & sharp
+        tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
         
         return tempCanvas;
     }
@@ -1656,7 +1682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function buildTemplateGifSequence() {
         if (capturedFrames.length < 2) return { frames: [], gifW: 0, gifH: 0 };
         const geom = buildLayoutGeometry(activeLayout);
-        const fitScale = Math.min(1, 460 / geom.width, 680 / geom.height);
+        const fitScale = Math.min(1, 500 / geom.width, 740 / geom.height);
         const gifW = Math.max(120, Math.round((geom.width * fitScale) / 2) * 2);
         const gifH = Math.max(120, Math.round((geom.height * fitScale) / 2) * 2);
 
@@ -1674,7 +1700,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 skipGrain: false,
                 drawPlacedStickers: true
             });
-            baseFrames.push(frameCanvas.toDataURL('image/jpeg', 0.9));
+            baseFrames.push(frameCanvas.toDataURL('image/jpeg', 0.92));
         }
 
         // Smooth Boomerang sequence: 0, 1, ..., N-1, N-2, ..., 1
@@ -1726,6 +1752,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (stripCanvas.width !== outW) stripCanvas.width = outW;
         if (stripCanvas.height !== outH) stripCanvas.height = outH;
         const sCtx = stripCanvas.getContext('2d');
+        sCtx.imageSmoothingEnabled = true;
+        sCtx.imageSmoothingQuality = 'high';
 
         sCtx.save();
         sCtx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
@@ -1825,9 +1853,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return stripCanvas;
     }
 
-    function compileCollage(frames) {
+    function compileCollage(frames, jpegQuality = 0.94) {
         const stripCanvas = renderCollageToCanvas(frames);
-        return stripCanvas.toDataURL('image/jpeg', 0.9);
+        return stripCanvas.toDataURL('image/jpeg', jpegQuality);
     }
 
     // --- Interactive Sticker Lab (Drag / Scale / Drop) ---
@@ -1980,7 +2008,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     finalCtx.restore();
                 });
                 
-                resolve(finalCanvas.toDataURL('image/jpeg', 0.88));
+                resolve(finalCanvas.toDataURL('image/jpeg', 0.97));
             };
             img.src = baseCollageUrl;
         });
@@ -2003,7 +2031,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Action Button triggers ---
     downloadBtn.addEventListener('click', async () => {
         await ensureActiveTemplateLoaded();
-        const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
+        const hdSourceUrl = capturedFrames.length > 0 ? compileCollage(capturedFrames, 0.97) : compiledPreviewImg.src;
+        const finalCollageUrl = await generateFinalCollageWithStickers(hdSourceUrl);
         const ext = getExtensionFromDataUrl(finalCollageUrl);
         
         const link = document.createElement('a');
@@ -2057,7 +2086,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!compiledPreviewImg.src) return;
             try {
                 await ensureActiveTemplateLoaded();
-                const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
+                const hdSourceUrl = capturedFrames.length > 0 ? compileCollage(capturedFrames, 0.97) : compiledPreviewImg.src;
+                const finalCollageUrl = await generateFinalCollageWithStickers(hdSourceUrl);
                 const ext = getExtensionFromDataUrl(finalCollageUrl);
                 const file = dataUrlToFile(finalCollageUrl, `${getDownloadBaseName()}_${Date.now()}.${ext}`);
                 await navigator.share({
