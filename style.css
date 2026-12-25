@@ -410,87 +410,6 @@ input:focus-visible,
     color: var(--coral);
 }
 
-/* Realistic Miniature Print Cards for Classic Layouts */
-.mini-print {
-    background: #ffffff;
-    border-radius: 3px;
-    padding: 7px 7px 6px;
-    box-shadow: 0 12px 28px rgba(20, 20, 19, 0.16);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    transition: transform 0.35s var(--ease);
-}
-.layout-card:hover .mini-print {
-    transform: scale(1.045);
-}
-.mini-slots {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-.mini-slots span {
-    display: block;
-    width: 100%;
-    flex: 1;
-    border-radius: 2px;
-    background: linear-gradient(145deg, #dcd5c9 0%, #cfc6b8 100%);
-}
-.mini-slots span:nth-child(2n) {
-    background: linear-gradient(145deg, #d3cbc0 0%, #c5bbb0 100%);
-}
-.mini-caption {
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: 0.44rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    color: var(--ink-3);
-    padding-top: 2px;
-}
-
-.mini-print.layout-a { width: 72px; height: 215px; }
-.mini-print.layout-b { width: 78px; height: 185px; }
-.mini-print.layout-c { width: 86px; height: 148px; }
-.mini-print.layout-d { width: 124px; height: 182px; }
-.mini-print.layout-d .mini-slots {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 4px;
-}
-.mini-print.layout-traditional {
-    width: 74px;
-    height: 215px;
-    background: #171716;
-    border-left: 4px dotted rgba(247, 244, 238, 0.45);
-    border-right: 4px dotted rgba(247, 244, 238, 0.45);
-}
-.mini-print.layout-traditional .mini-slots span {
-    background: linear-gradient(145deg, #44403c 0%, #292524 100%);
-}
-.mini-print.layout-traditional .mini-caption { color: #f97316; }
-.mini-print.layout-polaroid { width: 132px; height: 162px; padding: 9px 9px 14px; }
-.mini-print.layout-grid2x2 { width: 136px; height: 146px; }
-.mini-print.layout-grid2x2 .mini-slots {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 4px;
-}
-.mini-print.layout-grid3x3 { width: 138px; height: 148px; }
-.mini-print.layout-grid3x3 .mini-slots {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 3px;
-}
-.mini-print.layout-doublewide { width: 160px; height: 102px; }
-.mini-print.layout-doublewide .mini-slots {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 5px;
-}
-.mini-print.layout-cinema { width: 158px; height: 112px; }
-
 /* ==========================================================================
    SHARED WORKSPACE TOPBAR & CLEAN BUTTONS (STEPS 2 & 3)
    ========================================================================== */
@@ -1206,168 +1125,42 @@ input:focus-visible,
     color: #ffffff;
 }
 
-.editor-hint {
-    font-size: 0.78rem;
-    color: var(--ink-2);
-    background: var(--bg-subtle);
-    border-radius: 10px;
-    padding: 0.65rem 0.85rem;
-    line-height: 1.45;
+/* Analog Film Grain Effect Toggle Card */
+.effect-toggle-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    background: var(--bg-page);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color var(--t), background var(--t);
 }
-
-.classic-customizer-sections {
+.effect-toggle-card:hover {
+    border-color: var(--ink);
+    background: var(--bg-subtle);
+}
+.effect-toggle-card input {
+    accent-color: var(--coral);
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.effect-toggle-copy {
     display: flex;
     flex-direction: column;
-    gap: 1.15rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--line);
+    gap: 0.1rem;
 }
-
-/* Frame Colors */
-.color-presets-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 0.55rem;
-    align-items: center;
-}
-.frame-preset-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--bg-preset);
-    border: 2px solid rgba(20, 20, 19, 0.14);
-    cursor: pointer;
-    transition: transform var(--t), box-shadow var(--t);
-}
-.frame-preset-btn:hover { transform: scale(1.1); border-color: var(--ink); }
-.frame-preset-btn.active {
-    border-color: var(--coral);
-    box-shadow: 0 0 0 3px var(--coral-ring);
-    transform: scale(1.1);
-}
-
-.color-picker-wrapper {
-    grid-column: span 2;
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    background: var(--bg-page);
-    border: 1px solid var(--line-strong);
-    padding: 0.2rem 0.6rem 0.2rem 0.3rem;
-    border-radius: 99px;
-    height: 36px;
-}
-#custom-frame-color {
-    -webkit-appearance: none;
-    border: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    cursor: pointer;
-    background: transparent;
-}
-#custom-frame-color::-webkit-color-swatch {
-    border: 1px solid var(--line-strong);
-    border-radius: 50%;
-    padding: 0;
-}
-#color-hex-label {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--ink-2);
-}
-
-/* Patterns */
-.pattern-presets-grid {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 0.4rem;
-}
-.pattern-preset-btn {
-    aspect-ratio: 1;
-    border-radius: 8px;
-    border: 1.5px solid var(--line-strong);
-    background: var(--bg-page);
-    cursor: pointer;
-    font-size: 0.62rem;
+.effect-toggle-copy strong {
+    font-size: 0.83rem;
     font-weight: 700;
     color: var(--ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all var(--t);
 }
-.pattern-preset-btn:hover { border-color: var(--ink); transform: translateY(-1px); }
-.pattern-preset-btn.active {
-    border-color: var(--coral);
-    box-shadow: 0 0 0 2px var(--coral-ring);
-}
-
-/* Stamp & Checkboxes */
-.input-with-icon { position: relative; }
-.input-icon {
-    position: absolute;
-    left: 0.75rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 15px;
-    height: 15px;
+.effect-toggle-copy small {
+    font-size: 0.73rem;
     color: var(--ink-3);
-}
-.input-with-icon input {
-    width: 100%;
-    background: var(--bg-page);
-    border: 1px solid var(--line-strong);
-    padding: 0.55rem 0.8rem 0.55rem 2.2rem;
-    border-radius: 10px;
-    color: var(--ink);
-    font-size: 0.84rem;
-    font-weight: 600;
-}
-.input-with-icon input:focus {
-    outline: none;
-    border-color: var(--coral);
-    background: var(--bg-surface);
-}
-.checkbox-row-container {
-    display: flex;
-    gap: 1.25rem;
-    flex-wrap: wrap;
-}
-.checkbox-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    cursor: pointer;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--ink-2);
-}
-.checkbox-row input { accent-color: var(--coral); width: 15px; height: 15px; }
-
-/* Stickers */
-.sticker-themes-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.4rem;
-}
-.sticker-theme-btn {
-    background: var(--bg-page);
-    border: 1px solid var(--line-strong);
-    color: var(--ink);
-    padding: 0.5rem 0.55rem;
-    border-radius: 10px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all var(--t);
-}
-.sticker-theme-btn:hover { border-color: var(--ink); background: var(--bg-subtle); }
-.sticker-theme-btn.active {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #ffffff;
 }
 
 .editor-secondary-row {

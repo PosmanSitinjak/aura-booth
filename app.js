@@ -56,56 +56,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step 3 Elements
     const previewContainer = document.getElementById('preview-container');
     const compiledPreviewImg = document.getElementById('compiled-preview-img');
-    const borderThicknessInput = document.getElementById('border-thickness');
-    const cornerRadiusInput = document.getElementById('corner-radius');
-    const borderValLabel = document.getElementById('border-val');
-    const radiusValLabel = document.getElementById('radius-val');
-    const stampTextInput = document.getElementById('stamp-text');
-    const showDateCheckbox = document.getElementById('show-date');
     const applyGrainCheckbox = document.getElementById('apply-grain');
-    
-    const framePresetBtns = document.querySelectorAll('.frame-preset-btn');
-    const customColorInput = document.getElementById('custom-frame-color');
-    const colorHexLabel = document.getElementById('color-hex-label');
-    const frameColorGroup = document.getElementById('frame-color-group');
-    const framePatternGroup = document.getElementById('frame-pattern-group');
-    const stickerThemeGroup = document.getElementById('sticker-theme-group');
-    const classicCustomizerSections = document.getElementById('classic-customizer-sections');
+
     const editorLayoutSwitcher = document.getElementById('editor-layout-switcher');
     const editorSwitcherGroup = document.getElementById('editor-switcher-group');
     const editorActiveTag = document.getElementById('editor-active-tag');
     const editorFilterPills = document.querySelectorAll('.editor-pill');
-    const fixedBgNote = document.getElementById('fixed-bg-note');
-    
-    const uploadTriggerBtn = document.getElementById('upload-trigger-btn');
-    const fileInput = document.getElementById('custom-frame-upload');
-    const uploadStatus = document.getElementById('upload-status');
-    const uploadFilename = document.getElementById('upload-filename');
-    const clearUploadBtn = document.getElementById('clear-upload-btn');
-    
+
     const stickerSelectBtns = document.querySelectorAll('.sticker-select-btn');
-    
+
     const downloadBtn = document.getElementById('download-btn');
     const shareBtn = document.getElementById('share-btn');
     const downloadGifBtn = document.getElementById('download-gif-btn');
     const retakeBtn = document.getElementById('retake-btn');
     const retakeCameraBtn = document.getElementById('retake-camera-btn');
-    
+
     // Modals
     const viewModal = document.getElementById('view-modal');
     const closeViewBtn = document.getElementById('close-view-btn');
     const viewModalImg = document.getElementById('view-modal-img');
     const viewDownloadBtn = document.getElementById('view-download-btn');
-    
+
     // --- State Variables ---
     let activeStep = 1;
     let cameraStream = null;
     let streamActive = false;
     let activeFilter = 'normal';
     const initialActiveCard = document.querySelector('.layout-card.active');
-    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_daily_times';
-    let activeFramePreset = 'white';
-    let activePattern = 'none';
+    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_spotify_player';
     let isCapturing = false;
     let isCompilingGif = false;
     let captureSessionId = 0;
@@ -113,20 +91,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let cameraRequestId = 0;
     let liveTemplateFrameTick = 0;
     let liveTargetSlotIndex = 0;
-    
+
     let audioCtx = null;
     let soundEnabled = true;
     let mirrorEnabled = true;
     let capturedFrames = [];
     let currentSessionGalleryId = null;
-    
-    let customColor = null;
-    let customFrameImage = null;
+
     let placedStickers = [];
     let selectedDeviceId = '';
-    let activeStickerTheme = 'none';
-    let themeImages = { doraemon: null, masha: null, arcade: null, cosmic: null, girlypop: null, sanrio: null };
-    const themeLoadingPromises = {};
     const templateImages = {};
     const templateLoadingPromises = {};
 
@@ -155,31 +128,25 @@ document.addEventListener('DOMContentLoaded', () => {
         targetCtx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh);
     }
 
-    // Declarative layout registry (ready to extend with PNG-overlay photo templates)
-    // Future template entry can provide:
-    //   { label, count, fixedBackground: true, allowDecorations: false,
-    //     build(borderThickness) => { width, height, slots: [{ x, y, w, h, radius }], stampY },
-    //     overlayImage? }
+    // Declarative registry of all 23 full-art Aura Booth photo templates (alpha-cutout PNG overlays)
     const LAYOUT_CONFIGS = {
-        collage:    { label: 'Layout A (4 Foto)',     count: 4, cols: 1, rows: 4, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50 },
-        layout3v:   { label: 'Layout B (3 Foto)',     count: 3, cols: 1, rows: 3, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50 },
-        layout2v:   { label: 'Layout C (2 Foto)',     count: 2, cols: 1, rows: 2, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50 },
-        layout6cut: { label: 'Layout D (6 Foto)',     count: 6, cols: 2, rows: 3, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48 },
-        filmstrip:  { label: 'Traditional (4 Foto)',  count: 4, cols: 1, rows: 4, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50, fixedBackground: true, drawBackground: drawFilmstripBackground },
-        polaroid:   { label: 'Polaroid (1 Foto)',     count: 1, cols: 1, rows: 1, photoWidth: 500, photoHeight: 500, bottomSpacing: 120, stampOffset: 55, compactDecorations: true },
-        grid2x2:    { label: 'Square 2x2 (4 Foto)',   count: 4, cols: 2, rows: 2, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48 },
-        layout9cut: { label: '9-Cut Grid (9 Foto)',   count: 9, cols: 3, rows: 3, photoWidth: 280, photoHeight: 210, bottomSpacing: 90,  stampOffset: 48 },
-        layout2h:   { label: 'Double Wide (2 Foto)',  count: 2, cols: 2, rows: 1, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true },
-        cinema:     { label: 'Cinema Wide (1 Foto)',  count: 1, cols: 1, rows: 1, photoWidth: 600, photoHeight: 338, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true },
-
-        // Custom Aura Booth Photo Templates (alpha-cutout PNG overlays drawn over user photos)
+        tpl_spotify_player: {
+            label: 'Now Playing — Music Card (1 Foto)',
+            count: 1,
+            fileSlug: 'now_playing',
+            overlaySrc: 'assets/templates/tpl_spotify_player.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 66, y: 118, w: 550, h: 550 }
+            ]
+        },
         tpl_daily_times: {
             label: 'The Aura Times — Koran (4 Foto)',
             count: 4,
             fileSlug: 'daily_times',
             overlaySrc: 'assets/templates/tpl_daily_times.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 682,
             height: 1024,
             outputScale: 1.5,
@@ -190,13 +157,155 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 350, y: 546, w: 284, h: 224 }
             ]
         },
+        tpl_boarding_pass: {
+            label: 'Boarding Pass — VIP (2 Foto)',
+            count: 2,
+            fileSlug: 'boarding_pass',
+            overlaySrc: 'assets/templates/tpl_boarding_pass.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 52, y: 290, w: 578, h: 268 },
+                { x: 52, y: 578, w: 578, h: 268 }
+            ]
+        },
+        tpl_polaroid_stack: {
+            label: 'Instant Polaroid — 2×2 (4 Foto)',
+            count: 4,
+            fileSlug: 'instant_polaroid',
+            overlaySrc: 'assets/templates/tpl_polaroid_stack.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 60, y: 148, w: 258, h: 278 },
+                { x: 364, y: 148, w: 258, h: 278 },
+                { x: 60, y: 516, w: 258, h: 278 },
+                { x: 364, y: 516, w: 258, h: 278 }
+            ]
+        },
+        tpl_kodak_gold: {
+            label: 'Aura Gold 400 — Film 35mm (4 Foto)',
+            count: 4,
+            fileSlug: 'aura_gold_400',
+            overlaySrc: 'assets/templates/tpl_kodak_gold.png',
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 56, y: 74, w: 256, h: 192 },
+                { x: 56, y: 290, w: 256, h: 192 },
+                { x: 56, y: 506, w: 256, h: 192 },
+                { x: 56, y: 722, w: 256, h: 192 }
+            ]
+        },
+        tpl_pastel_dream: {
+            label: 'Dreamy Days — Pastel (4 Foto)',
+            count: 4,
+            fileSlug: 'dreamy_days',
+            overlaySrc: 'assets/templates/tpl_pastel_dream.png',
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 40, y: 110, w: 288, h: 188 },
+                { x: 40, y: 314, w: 288, h: 188 },
+                { x: 40, y: 518, w: 288, h: 188 },
+                { x: 40, y: 722, w: 288, h: 188 }
+            ]
+        },
+        tpl_happy_birthday: {
+            label: 'Happy Birthday — Party (3 Foto)',
+            count: 3,
+            fileSlug: 'happy_birthday',
+            overlaySrc: 'assets/templates/tpl_happy_birthday.png',
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 40, y: 176, w: 288, h: 204 },
+                { x: 40, y: 400, w: 288, h: 204 },
+                { x: 40, y: 624, w: 288, h: 204 }
+            ]
+        },
+        tpl_cafe_menu: {
+            label: 'Aura Café — Matcha (3 Foto)',
+            count: 3,
+            fileSlug: 'aura_cafe',
+            overlaySrc: 'assets/templates/tpl_cafe_menu.png',
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 42, y: 172, w: 284, h: 204 },
+                { x: 42, y: 396, w: 284, h: 204 },
+                { x: 42, y: 620, w: 284, h: 204 }
+            ]
+        },
+        tpl_magazine: {
+            label: 'Aura Magazine — Cover (1 Foto)',
+            count: 1,
+            fileSlug: 'aura_magazine',
+            overlaySrc: 'assets/templates/tpl_magazine.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 32, y: 32, w: 618, h: 960 }
+            ]
+        },
+        tpl_checker_pop: {
+            label: 'Checker Pop — Retro (4 Foto)',
+            count: 4,
+            fileSlug: 'checker_pop',
+            overlaySrc: 'assets/templates/tpl_checker_pop.png',
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 42, y: 114, w: 284, h: 186 },
+                { x: 42, y: 316, w: 284, h: 186 },
+                { x: 42, y: 518, w: 284, h: 186 },
+                { x: 42, y: 720, w: 284, h: 186 }
+            ]
+        },
+        tpl_grad_edition: {
+            label: 'Class of 2026 — Wisuda (3 Foto)',
+            count: 3,
+            fileSlug: 'class_of_2026',
+            overlaySrc: 'assets/templates/tpl_grad_edition.png',
+            width: 368,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 42, y: 172, w: 284, h: 204 },
+                { x: 42, y: 396, w: 284, h: 204 },
+                { x: 42, y: 620, w: 284, h: 204 }
+            ]
+        },
+        tpl_family_grid: {
+            label: 'Together Forever — 6-Cut (6 Foto)',
+            count: 6,
+            fileSlug: 'together_forever',
+            overlaySrc: 'assets/templates/tpl_family_grid.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 48, y: 178, w: 282, h: 224 },
+                { x: 352, y: 178, w: 282, h: 224 },
+                { x: 48, y: 422, w: 282, h: 224 },
+                { x: 352, y: 422, w: 282, h: 224 },
+                { x: 48, y: 666, w: 282, h: 224 },
+                { x: 352, y: 666, w: 282, h: 224 }
+            ]
+        },
         tpl_breaking_news: {
             label: 'Aura Post — Tabloid (2 Foto)',
             count: 2,
             fileSlug: 'aura_post',
             overlaySrc: 'assets/templates/tpl_breaking_news.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 682,
             height: 1024,
             outputScale: 1.5,
@@ -205,57 +314,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 48, y: 606, w: 586, h: 292 }
             ]
         },
-        tpl_magazine: {
-            label: 'Aura Magazine — Cover (1 Foto)',
-            count: 1,
-            fileSlug: 'aura_magazine',
-            overlaySrc: 'assets/templates/tpl_magazine.png',
-            fixedBackground: true,
-            allowDecorations: false,
-            width: 682,
-            height: 1024,
-            outputScale: 1.5,
-            slots: [
-                { x: 32, y: 32, w: 618, h: 960 }
-            ]
-        },
-        tpl_about_you: {
-            label: 'About You — Koran (1 Foto)',
-            count: 1,
-            fileSlug: 'about_you',
-            overlaySrc: 'assets/templates/tpl_about_you.png',
-            fixedBackground: true,
-            allowDecorations: false,
-            width: 682,
-            height: 1024,
-            outputScale: 1.5,
-            slots: [
-                { x: 43, y: 293, w: 596, h: 310 }
-            ]
-        },
-        tpl_best_time: {
-            label: 'Best Time — Koran (3 Foto)',
-            count: 3,
-            fileSlug: 'best_time',
-            overlaySrc: 'assets/templates/tpl_best_time.png',
-            fixedBackground: true,
-            allowDecorations: false,
-            width: 682,
-            height: 1024,
-            outputScale: 1.5,
-            slots: [
-                { x: 47, y: 313, w: 443, h: 312 },
-                { x: 193, y: 711, w: 217, h: 218 },
-                { x: 422, y: 711, w: 217, h: 218 }
-            ]
-        },
         tpl_receipt: {
             label: 'Studio Receipt — Struk (3 Foto)',
             count: 3,
             fileSlug: 'studio_receipt',
             overlaySrc: 'assets/templates/tpl_receipt.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 360,
             height: 1024,
             outputScale: 2,
@@ -270,8 +333,6 @@ document.addEventListener('DOMContentLoaded', () => {
             count: 4,
             fileSlug: 'y2k_digicam',
             overlaySrc: 'assets/templates/tpl_y2k_cam.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 368,
             height: 1024,
             outputScale: 2,
@@ -287,8 +348,6 @@ document.addEventListener('DOMContentLoaded', () => {
             count: 3,
             fileSlug: 'yours_truly',
             overlaySrc: 'assets/templates/tpl_love_letter.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 368,
             height: 1024,
             outputScale: 2,
@@ -298,13 +357,54 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 42, y: 622, w: 284, h: 208 }
             ]
         },
+        tpl_about_you: {
+            label: 'About You — Koran (1 Foto)',
+            count: 1,
+            fileSlug: 'about_you',
+            overlaySrc: 'assets/templates/tpl_about_you.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 43, y: 293, w: 596, h: 310 }
+            ]
+        },
+        tpl_best_time: {
+            label: 'Best Time — Koran (3 Foto)',
+            count: 3,
+            fileSlug: 'best_time',
+            overlaySrc: 'assets/templates/tpl_best_time.png',
+            width: 682,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 47, y: 313, w: 443, h: 312 },
+                { x: 193, y: 711, w: 217, h: 218 },
+                { x: 422, y: 711, w: 217, h: 218 }
+            ]
+        },
+        tpl_night_movie: {
+            label: 'Night Movie — Bioskop (6 Foto)',
+            count: 6,
+            fileSlug: 'night_movie',
+            overlaySrc: 'assets/templates/tpl_night_movie.png',
+            width: 683,
+            height: 1024,
+            outputScale: 1.5,
+            slots: [
+                { x: 43, y: 216, w: 268, h: 194 },
+                { x: 43, y: 422, w: 268, h: 208 },
+                { x: 43, y: 642, w: 268, h: 208 },
+                { x: 378, y: 216, w: 268, h: 193 },
+                { x: 378, y: 422, w: 269, h: 208 },
+                { x: 378, y: 642, w: 269, h: 208 }
+            ]
+        },
         tpl_maroon_stamp: {
             label: 'Maroon Stamp (4 Foto)',
             count: 4,
             fileSlug: 'maroon_stamp',
             overlaySrc: 'assets/templates/tpl_maroon_stamp.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 370,
             height: 1024,
             outputScale: 2,
@@ -320,8 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
             count: 3,
             fileSlug: 'archive_memory',
             overlaySrc: 'assets/templates/tpl_archive.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 357,
             height: 1024,
             outputScale: 2,
@@ -336,8 +434,6 @@ document.addEventListener('DOMContentLoaded', () => {
             count: 3,
             fileSlug: 'crimson_film',
             overlaySrc: 'assets/templates/tpl_crimson_film.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 363,
             height: 1024,
             outputScale: 2,
@@ -352,8 +448,6 @@ document.addEventListener('DOMContentLoaded', () => {
             count: 3,
             fileSlug: 'memories_ticket',
             overlaySrc: 'assets/templates/tpl_memories.png',
-            fixedBackground: true,
-            allowDecorations: false,
             width: 307,
             height: 1024,
             outputScale: 2,
@@ -362,30 +456,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 32, y: 416, w: 242, h: 185 },
                 { x: 33, y: 609, w: 241, h: 185 }
             ]
-        },
-        tpl_night_movie: {
-            label: 'Night Movie (6 Foto)',
-            count: 6,
-            fileSlug: 'night_movie',
-            overlaySrc: 'assets/templates/tpl_night_movie.png',
-            fixedBackground: true,
-            allowDecorations: false,
-            width: 683,
-            height: 1024,
-            outputScale: 1.5,
-            slots: [
-                { x: 43, y: 216, w: 268, h: 194 },
-                { x: 43, y: 422, w: 268, h: 208 },
-                { x: 43, y: 642, w: 268, h: 208 },
-                { x: 378, y: 216, w: 268, h: 193 },
-                { x: 378, y: 422, w: 269, h: 208 },
-                { x: 378, y: 642, w: 269, h: 208 }
-            ]
         }
     };
 
     function getLayoutConfig(layout) {
-        return LAYOUT_CONFIGS[layout] || LAYOUT_CONFIGS.collage;
+        return LAYOUT_CONFIGS[layout] || LAYOUT_CONFIGS.tpl_spotify_player;
     }
 
     function getTemplateImage(layoutKey) {
@@ -421,76 +496,21 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshEditorPreview();
     }
 
-    function buildLayoutGeometry(layout, borderThickness, radius) {
+    function buildLayoutGeometry(layout) {
         const cfg = getLayoutConfig(layout);
-        if (Array.isArray(cfg.slots) && cfg.width && cfg.height) {
-            const scale = cfg.outputScale || 1;
-            return {
-                width: Math.round(cfg.width * scale),
-                height: Math.round(cfg.height * scale),
-                scale,
-                slots: cfg.slots.map(s => ({
-                    x: s.x * scale,
-                    y: s.y * scale,
-                    w: s.w * scale,
-                    h: s.h * scale
-                })),
-                stampY: null,
-                cfg
-            };
-        }
-        if (typeof cfg.build === 'function') {
-            return { ...cfg.build(borderThickness, radius), scale: 1, cfg };
-        }
-        const gap = borderThickness;
-        const width = (cfg.cols * cfg.photoWidth) + ((cfg.cols + 1) * gap);
-        const height = (cfg.rows * cfg.photoHeight) + ((cfg.rows + 1) * gap) + cfg.bottomSpacing;
-        const slots = [];
-        for (let i = 0; i < cfg.count; i++) {
-            const row = Math.floor(i / cfg.cols);
-            const col = i % cfg.cols;
-            slots.push({
-                x: gap + col * (cfg.photoWidth + gap),
-                y: gap + row * (cfg.photoHeight + gap),
-                w: cfg.photoWidth,
-                h: cfg.photoHeight,
-                radius
-            });
-        }
+        const scale = cfg.outputScale || 1;
         return {
-            width,
-            height,
-            scale: 1,
-            slots,
-            stampY: height - cfg.stampOffset,
+            width: Math.round(cfg.width * scale),
+            height: Math.round(cfg.height * scale),
+            scale,
+            slots: cfg.slots.map(s => ({
+                x: s.x * scale,
+                y: s.y * scale,
+                w: s.w * scale,
+                h: s.h * scale
+            })),
             cfg
         };
-    }
-
-    function drawFilmstripBackground(sCtx, totalWidth, totalHeight, borderThickness, slots) {
-        sCtx.fillStyle = '#121212';
-        sCtx.fillRect(0, 0, totalWidth, totalHeight);
-
-        const sprocketW = 20;
-        const sprocketH = 14;
-        const leftX = Math.max(5, borderThickness - 23);
-        const rightX = totalWidth - leftX - sprocketW;
-
-        sCtx.fillStyle = '#f1f5f9';
-        for (let y = 15; y < totalHeight - 15; y += 45) {
-            sCtx.beginPath();
-            sCtx.roundRect(leftX, y, sprocketW, sprocketH, 3);
-            sCtx.roundRect(rightX, y, sprocketW, sprocketH, 3);
-            sCtx.fill();
-        }
-
-        sCtx.fillStyle = '#f97316';
-        sCtx.font = 'bold 9px monospace';
-        sCtx.textAlign = 'left';
-        slots.forEach((slot, i) => {
-            sCtx.fillText('▷ AURA 400', leftX + sprocketW + 6, slot.y + 12);
-            sCtx.fillText(`▷ 0${i + 1}`, leftX + sprocketW + 6, slot.y + 26);
-        });
     }
 
     function updateStepperUI() {
@@ -572,22 +592,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateEditorLayoutUI() {
         const cfg = getLayoutConfig(activeLayout);
-        const isFixed = Boolean(cfg.fixedBackground);
-        const isTemplate = Boolean(cfg.overlaySrc);
-        if (classicCustomizerSections) {
-            classicCustomizerSections.classList.toggle('hidden', isTemplate);
-        }
-        if (frameColorGroup) frameColorGroup.classList.toggle('is-disabled', isFixed && !isTemplate);
-        if (framePatternGroup) framePatternGroup.classList.toggle('is-disabled', isFixed && !isTemplate);
-        if (stickerThemeGroup) stickerThemeGroup.classList.toggle('is-disabled', isTemplate);
         if (editorActiveTag) {
             editorActiveTag.textContent = `Siap Disimpan • ${cfg.count} Pose`;
-        }
-        if (fixedBgNote) {
-            fixedBgNote.classList.toggle('hidden', !isFixed);
-            fixedBgNote.textContent = isTemplate
-                ? 'Template siap pakai — kamu tetap bisa ganti filter warna atau pilih template lain di atas tanpa foto ulang.'
-                : 'Layout Film Strip memakai latar film gelap tetap; teks, tanggal, film grain, dan stiker tetap bisa diatur.';
         }
         renderEditorLayoutSwitcher();
         updateGifButtonState();
@@ -1383,180 +1389,13 @@ document.addEventListener('DOMContentLoaded', () => {
         compiledPreviewImg.src = compiledUrl;
     }
 
-    // Listen to changes on customizer controls to refresh canvas immediately
-    borderThicknessInput.addEventListener('input', () => {
-        const val = borderThicknessInput.value;
-        if (val < 20) borderValLabel.textContent = 'S';
-        else if (val < 30) borderValLabel.textContent = 'M';
-        else borderValLabel.textContent = 'L';
-        refreshEditorPreview();
-    });
-
-    cornerRadiusInput.addEventListener('input', () => {
-        const val = cornerRadiusInput.value;
-        if (val == 0) radiusValLabel.textContent = 'Kotak';
-        else if (val < 10) radiusValLabel.textContent = 'Sedang';
-        else radiusValLabel.textContent = 'Bulat';
-        refreshEditorPreview();
-    });
-
-    stampTextInput.addEventListener('input', refreshEditorPreview);
-    showDateCheckbox.addEventListener('change', refreshEditorPreview);
-    applyGrainCheckbox.addEventListener('change', refreshEditorPreview);
-
-    // Sticker theme preset selections
-    const stickerThemeBtns = document.querySelectorAll('.sticker-theme-btn');
-    stickerThemeBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            stickerThemeBtns.forEach(b => b.classList.remove('active'));
-            const target = e.currentTarget;
-            target.classList.add('active');
-            activeStickerTheme = target.getAttribute('data-theme');
-            
-            // Enforce stamp input to always display AURA BOOTH
-            stampTextInput.value = "AURA BOOTH";
-            showDateCheckbox.checked = true;
-            
-            // Auto apply theme colors for a matching visual look
-            if (activeStickerTheme === 'doraemon') {
-                activeFramePreset = 'custom';
-                customColor = '#38bdf8';
-                colorHexLabel.textContent = '#38BDF8';
-                customColorInput.value = '#38bdf8';
-                framePresetBtns.forEach(b => b.classList.remove('active'));
-            } else if (activeStickerTheme === 'masha') {
-                activeFramePreset = 'custom';
-                customColor = '#16a34a';
-                colorHexLabel.textContent = '#16A34A';
-                customColorInput.value = '#16a34a';
-                framePresetBtns.forEach(b => b.classList.remove('active'));
-            } else if (activeStickerTheme === 'arcade') {
-                activeFramePreset = 'custom';
-                customColor = '#4c1d95';
-                colorHexLabel.textContent = '#4C1D95';
-                customColorInput.value = '#4c1d95';
-                framePresetBtns.forEach(b => b.classList.remove('active'));
-            } else if (activeStickerTheme === 'cosmic') {
-                activeFramePreset = 'custom';
-                customColor = '#7c3aed';
-                colorHexLabel.textContent = '#7C3AED';
-                customColorInput.value = '#7c3aed';
-                framePresetBtns.forEach(b => b.classList.remove('active'));
-            } else if (activeStickerTheme === 'girlypop') {
-                activeFramePreset = 'pink';
-                customColor = null;
-                framePresetBtns.forEach(b => {
-                    if (b.getAttribute('data-frame') === 'pink') b.classList.add('active');
-                    else b.classList.remove('active');
-                });
-            } else if (activeStickerTheme === 'sanrio') {
-                activeFramePreset = 'custom';
-                customColor = '#f5d0fe'; // light pastel violet/pink
-                colorHexLabel.textContent = '#F5D0FE';
-                customColorInput.value = '#f5d0fe';
-                framePresetBtns.forEach(b => b.classList.remove('active'));
-            } else if (activeStickerTheme === 'none') {
-                activeFramePreset = 'white';
-                customColor = null;
-                framePresetBtns.forEach(b => {
-                    if (b.getAttribute('data-frame') === 'white') b.classList.add('active');
-                    else b.classList.remove('active');
-                });
-            }
-            
-            // Load theme image assets dynamically if needed
-            if (['doraemon', 'masha', 'arcade', 'cosmic', 'girlypop', 'sanrio'].includes(activeStickerTheme)) {
-                getThemeImage(activeStickerTheme).then(() => {
-                    refreshEditorPreview();
-                });
-            } else {
-                refreshEditorPreview();
-            }
-        });
-    });
-
-    // Frame preset selections
-    framePresetBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            framePresetBtns.forEach(b => b.classList.remove('active'));
-            const target = e.currentTarget;
-            target.classList.add('active');
-            activeFramePreset = target.getAttribute('data-frame');
-            
-            customColor = null;
-            refreshEditorPreview();
-        });
-    });
-
-    // Pattern presets selections
-    const patternPresetBtns = document.querySelectorAll('.pattern-preset-btn');
-    patternPresetBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            patternPresetBtns.forEach(b => b.classList.remove('active'));
-            const target = e.currentTarget;
-            target.classList.add('active');
-            activePattern = target.getAttribute('data-pattern');
-            refreshEditorPreview();
-        });
-    });
-
-    // Custom Color picker
-    customColorInput.addEventListener('input', (e) => {
-        customColor = e.target.value;
-        colorHexLabel.textContent = customColor.toUpperCase();
-        
-        framePresetBtns.forEach(b => b.classList.remove('active'));
-        activeFramePreset = 'custom';
-        refreshEditorPreview();
-    });
-
-    // PNG design overlay upload details
-    uploadTriggerBtn.addEventListener('click', () => {
-        fileInput.click();
-    });
-
-    fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const img = new Image();
-                img.onload = () => {
-                    customFrameImage = img;
-                    uploadFilename.textContent = file.name;
-                    uploadStatus.classList.remove('hidden');
-                    uploadTriggerBtn.innerHTML = '<i data-lucide="check"></i> Frame Loaded';
-                    safeCreateIcons();
-                    refreshEditorPreview();
-                };
-                img.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-    });
-
-    clearUploadBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        customFrameImage = null;
-        fileInput.value = '';
-        uploadStatus.classList.add('hidden');
-        uploadTriggerBtn.innerHTML = '<i data-lucide="upload-cloud"></i> Upload Frame PNG';
-        safeCreateIcons();
-        refreshEditorPreview();
-    });
+    if (applyGrainCheckbox) {
+        applyGrainCheckbox.addEventListener('change', refreshEditorPreview);
+    }
 
     // --- Unified Collage & Template Renderer (powers Step 2 Live Preview, Step 3 Export, and Template GIF!) ---
     function renderCollageToCanvas(frames, options = {}) {
-        const borderThickness = parseInt(borderThicknessInput.value) || 26;
-        const radius = parseInt(cornerRadiusInput.value);
-        const defaultRadius = Number.isNaN(radius) ? 8 : radius;
-        const hasDate = showDateCheckbox.checked;
-        let stampText = stampTextInput.value.trim().toUpperCase();
-        if (!stampText) {
-            stampText = activeLayout === 'filmstrip' ? 'KODAK FILM' : 'AURA BOOTH';
-        }
-
-        const { width: totalWidth, height: totalHeight, scale = 1, slots, stampY, cfg } = buildLayoutGeometry(activeLayout, borderThickness, defaultRadius);
+        const { width: totalWidth, height: totalHeight, scale = 1, slots, cfg } = buildLayoutGeometry(activeLayout);
 
         // Compute optional downscale (for Step 2 live preview or fast crisp GIFs)
         let drawScale = 1;
@@ -1582,18 +1421,11 @@ document.addEventListener('DOMContentLoaded', () => {
         sCtx.save();
         sCtx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
-        const isOverlayTemplate = Boolean(cfg.overlaySrc);
-        if (isOverlayTemplate) {
-            // Solid white base prevents dark edge bleed on JPEG/GIF export
-            sCtx.fillStyle = '#ffffff';
-            sCtx.fillRect(0, 0, totalWidth, totalHeight);
-        } else if (typeof cfg.drawBackground === 'function') {
-            cfg.drawBackground(sCtx, totalWidth, totalHeight, borderThickness, slots);
-        } else {
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-        }
+        // Solid white base prevents dark edge bleed on JPEG/GIF export
+        sCtx.fillStyle = '#ffffff';
+        sCtx.fillRect(0, 0, totalWidth, totalHeight);
 
-        const bleed = isOverlayTemplate ? Math.ceil(2 * scale) : 0;
+        const bleed = Math.ceil(2 * scale);
         const filterStr = getCanvasFilterString(activeFilter);
         const liveSlot = typeof options.liveVideoSlotIndex === 'number' ? options.liveVideoSlotIndex : -1;
 
@@ -1606,12 +1438,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const dh = slot.h + (bleed * 2);
 
             sCtx.save();
-            if (!isOverlayTemplate) {
-                sCtx.beginPath();
-                sCtx.roundRect(slot.x, slot.y, slot.w, slot.h, slot.radius ?? defaultRadius);
-                sCtx.clip();
-            }
-
             if (frame) {
                 sCtx.filter = filterStr;
                 drawImageCover(sCtx, frame, dx, dy, dw, dh);
@@ -1637,24 +1463,10 @@ document.addEventListener('DOMContentLoaded', () => {
             sCtx.restore();
         });
 
-        if (typeof stampY === 'number') {
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-        }
-
-        // Draw Stickers Theme Overlays (respect layout flag for custom templates)
-        if (!isOverlayTemplate && activeStickerTheme !== 'none' && cfg.allowDecorations !== false) {
-            drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, slots, cfg);
-        }
-
-        // Overlay built-in template PNG on top so corners, brackets, and tilted film masks stay sharp
-        const templateOverlayImg = cfg.overlayImage || (isOverlayTemplate ? templateImages[activeLayout] : null);
+        // Overlay built-in template PNG on top so corners, borders, and masks stay razor sharp
+        const templateOverlayImg = cfg.overlayImage || templateImages[activeLayout] || null;
         if (templateOverlayImg) {
             sCtx.drawImage(templateOverlayImg, 0, 0, totalWidth, totalHeight);
-        }
-
-        // Overlay custom transparent PNG design if uploaded
-        if (customFrameImage) {
-            sCtx.drawImage(customFrameImage, 0, 0, totalWidth, totalHeight);
         }
 
         // Optional highlight border around active live slot in Step 2 preview
@@ -1685,7 +1497,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sCtx.restore();
 
         // Apply grain filter noise only on full exports (skip during 30fps live preview or GIF)
-        if (!options.skipGrain && applyGrainCheckbox.checked) {
+        if (!options.skipGrain && applyGrainCheckbox && applyGrainCheckbox.checked) {
             const imgData = sCtx.getImageData(0, 0, outW, outH);
             const data = imgData.data;
             const strength = 18;
@@ -1704,386 +1516,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function compileCollage(frames) {
         const stripCanvas = renderCollageToCanvas(frames);
         return stripCanvas.toDataURL('image/jpeg', 0.9);
-    }
-
-    function drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, photoCoords, cfg) {
-        if (photoCoords.length === 0) return;
-        
-        sCtx.save();
-        
-        // Draw border details (clouds, daisies, stars)
-        drawThemeFrameBackgroundDetails(sCtx, totalWidth, totalHeight);
-        
-        const themeImg = themeImages[activeStickerTheme];
-        if (!themeImg) {
-            sCtx.restore();
-            return;
-        }
-        
-        const sw = themeImg.width / 2;
-        const sh = themeImg.height / 2;
-        
-        const p1 = photoCoords[0]; // first photo
-        const pLast = photoCoords[photoCoords.length - 1]; // last photo
-        const borderThickness = parseInt(borderThicknessInput.value) || 26;
-        const isCompact = Boolean(cfg && cfg.compactDecorations);
-        const qx = (activeStickerTheme === 'doraemon' || activeStickerTheme === 'sanrio') ? 0 : sw;
-        const qy = sh;
-
-        if (isCompact) {
-            // Two well-spaced corner stickers for short/wide layouts (polaroid, cinema, layout2h)
-            const cornerSize = Math.round(Math.min(p1.w, p1.h) * 0.24);
-            drawPeekingSticker(sCtx, themeImg, 0, 0, sw, sh, borderThickness - cornerSize * 0.25, p1.y - cornerSize * 0.15, cornerSize, -8, totalWidth);
-            drawPeekingSticker(sCtx, themeImg, qx, qy, sw, sh, totalWidth - borderThickness - cornerSize * 0.8, pLast.y + pLast.h - cornerSize * 0.72, cornerSize, 7, totalWidth);
-            sCtx.restore();
-            return;
-        }
-        
-        // Sticker 1: Left character (Top-Left quadrant 0) peeking from outer Left border (Top)
-        const size1 = Math.round(p1.w * 0.24);
-        drawPeekingSticker(sCtx, themeImg, 0, 0, sw, sh, borderThickness - size1 * 0.45, p1.y + p1.h * 0.05, size1, -6, totalWidth);
-        
-        // Sticker 2: Top-Right accessory (Bottom-Right quadrant 3) sitting at the top-right corner of the first photo
-        const size2 = Math.round(p1.w * 0.16);
-        drawPeekingSticker(sCtx, themeImg, sw, sh, sw, sh, totalWidth - borderThickness - size2 * 0.85, p1.y + 10, size2, 12, totalWidth);
-        
-        // Sticker 3: Right character (Top-Right quadrant 1) peeking from outer Right border (Middle)
-        const size3 = Math.round(p1.w * 0.23);
-        const middleY = totalHeight * 0.45;
-        drawPeekingSticker(sCtx, themeImg, sw, 0, sw, sh, totalWidth - borderThickness - size3 * 0.55, middleY, size3, 8, totalWidth);
-        
-        // Sticker 4: Bottom-Left character (Top-Left quadrant 0) peeking from Left border of the bottom area (only for tall layouts)
-        if (photoCoords.length > 2) {
-            const size4 = Math.round(p1.w * 0.22);
-            drawPeekingSticker(sCtx, themeImg, 0, 0, sw, sh, borderThickness - size4 * 0.45, pLast.y + pLast.h * 0.05, size4, -8, totalWidth);
-        }
-        
-        // Sticker 5: Bottom-Right accessory sitting in the bottom-right corner of the last photo
-        const size5 = Math.round(pLast.w * 0.18);
-        drawPeekingSticker(sCtx, themeImg, qx, qy, sw, sh, totalWidth - borderThickness - size5 * 0.85, pLast.y + pLast.h - size5 * 0.85, size5, 6, totalWidth);
-        
-        sCtx.restore();
-    }
-
-    function drawPeekingSticker(sCtx, img, sx, sy, sw, sh, dx, dy, size, degrees, totalWidth) {
-        // Clamp the draw coordinates to keep the sticker fully inside the canvas boundaries
-        const clampedDx = Math.max(5, Math.min(dx, totalWidth - size - 5));
-        
-        sCtx.save();
-        sCtx.translate(clampedDx + size / 2, dy + size / 2);
-        sCtx.rotate((degrees * Math.PI) / 180);
-        sCtx.drawImage(img, sx, sy, sw, sh, -size / 2, -size / 2, size, size);
-        sCtx.restore();
-    }
-
-    function drawThemeFrameBackgroundDetails(sCtx, w, h) {
-        const borderThickness = parseInt(borderThicknessInput.value) || 26;
-        sCtx.save();
-        
-        if (activeStickerTheme === 'doraemon') {
-            sCtx.fillStyle = 'rgba(255, 255, 255, 0.42)'; // soft clouds
-            drawCloud(sCtx, borderThickness / 2, h * 0.12, 24);
-            drawCloud(sCtx, w - borderThickness / 2, h * 0.38, 20);
-            drawCloud(sCtx, borderThickness / 2, h * 0.62, 22);
-            drawCloud(sCtx, w - borderThickness / 2, h * 0.82, 26);
-        } else if (activeStickerTheme === 'masha') {
-            drawDaisy(sCtx, borderThickness / 2, h * 0.12, 8);
-            drawDaisy(sCtx, w - borderThickness / 2, h * 0.38, 6);
-            drawDaisy(sCtx, borderThickness / 2, h * 0.62, 9);
-            drawDaisy(sCtx, w - borderThickness / 2, h * 0.82, 7);
-        } else if (activeStickerTheme === 'cosmic') {
-            sCtx.fillStyle = '#ffffff';
-            drawStarDot(sCtx, borderThickness / 2, h * 0.12, 2);
-            drawStarDot(sCtx, w - borderThickness / 2, h * 0.38, 1.5);
-            drawStarDot(sCtx, borderThickness / 2, h * 0.62, 3);
-            drawStarDot(sCtx, w - borderThickness / 2, h * 0.82, 2);
-            
-            // Subtly draw a planetary ring
-            sCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-            sCtx.lineWidth = 1.5;
-            sCtx.beginPath();
-            sCtx.arc(w - borderThickness / 2, h * 0.22, 28, 0, Math.PI * 2);
-            sCtx.stroke();
-        } else if (activeStickerTheme === 'sanrio') {
-            sCtx.fillStyle = 'rgba(236, 72, 153, 0.45)'; // soft pink sparkles
-            drawDaisy(sCtx, borderThickness / 2, h * 0.12, 6);
-            drawDaisy(sCtx, w - borderThickness / 2, h * 0.38, 5);
-            drawDaisy(sCtx, borderThickness / 2, h * 0.62, 7);
-            drawDaisy(sCtx, w - borderThickness / 2, h * 0.82, 6);
-        } else if (activeStickerTheme === 'arcade') {
-            sCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-            for (let y = h * 0.05; y < h * 0.95; y += h * 0.05) {
-                sCtx.fillRect(5, y, 3, 3);
-                sCtx.fillRect(w - 8, y + 20, 3, 3);
-            }
-        }
-        
-        sCtx.restore();
-    }
-
-    function drawCloud(sCtx, cx, cy, r) {
-        sCtx.beginPath();
-        sCtx.arc(cx, cy, r, 0, Math.PI * 2);
-        sCtx.arc(cx + r * 0.5, cy - r * 0.2, r * 0.7, 0, Math.PI * 2);
-        sCtx.arc(cx - r * 0.5, cy - r * 0.1, r * 0.6, 0, Math.PI * 2);
-        sCtx.fill();
-    }
-
-    function drawDaisy(sCtx, cx, cy, size) {
-        sCtx.save();
-        sCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        for (let i = 0; i < 5; i++) {
-            sCtx.beginPath();
-            sCtx.arc(cx + Math.cos(i * Math.PI * 2 / 5) * size, cy + Math.sin(i * Math.PI * 2 / 5) * size, size * 0.7, 0, Math.PI * 2);
-            sCtx.fill();
-        }
-        sCtx.fillStyle = '#fef08a'; // yellow pistil
-        sCtx.beginPath();
-        sCtx.arc(cx, cy, size * 0.5, 0, Math.PI * 2);
-        sCtx.fill();
-        sCtx.restore();
-    }
-
-    function drawStarDot(sCtx, cx, cy, r) {
-        sCtx.beginPath();
-        sCtx.arc(cx, cy, r, 0, Math.PI * 2);
-        sCtx.fill();
-    }
-
-    const themeAssetPaths = {
-        doraemon: 'assets/doraemon.png',
-        masha: 'assets/masha.png',
-        arcade: 'assets/arcade.png',
-        cosmic: 'assets/cosmic.png',
-        girlypop: 'assets/girlypop.png',
-        sanrio: 'assets/sanrio.png'
-    };
-
-    function createTransparentStickers(imgUrl) {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => {
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = img.width;
-                tempCanvas.height = img.height;
-                const tempCtx = tempCanvas.getContext('2d');
-                tempCtx.drawImage(img, 0, 0);
-                
-                try {
-                    const imgData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
-                    const data = imgData.data;
-                    const width = tempCanvas.width;
-                    const height = tempCanvas.height;
-                    const totalPixels = width * height;
-                    const visited = new Uint8Array(totalPixels);
-                    const queue = new Int32Array(totalPixels);
-                    let head = 0;
-                    let tail = 0;
-
-                    const isBgWhite = (idx) => {
-                        const o = idx * 4;
-                        return data[o] > 235 && data[o + 1] > 235 && data[o + 2] > 235;
-                    };
-
-                    const enqueue = (x, y) => {
-                        const idx = y * width + x;
-                        if (visited[idx]) return;
-                        visited[idx] = 1;
-                        if (isBgWhite(idx)) {
-                            queue[tail++] = idx;
-                        }
-                    };
-
-                    // Seed BFS flood-fill from all four outer borders so white pixels
-                    // INSIDE sticker outlines (eyes, faces, clothes) remain opaque.
-                    for (let x = 0; x < width; x++) {
-                        enqueue(x, 0);
-                        enqueue(x, height - 1);
-                    }
-                    for (let y = 1; y < height - 1; y++) {
-                        enqueue(0, y);
-                        enqueue(width - 1, y);
-                    }
-
-                    while (head < tail) {
-                        const idx = queue[head++];
-                        data[idx * 4 + 3] = 0;
-                        const x = idx % width;
-                        const y = (idx - x) / width;
-
-                        if (x > 0) enqueue(x - 1, y);
-                        if (x < width - 1) enqueue(x + 1, y);
-                        if (y > 0) enqueue(x, y - 1);
-                        if (y < height - 1) enqueue(x, y + 1);
-                    }
-                    tempCtx.putImageData(imgData, 0, 0);
-                    
-                    const transImg = new Image();
-                    transImg.onload = () => resolve(transImg);
-                    transImg.onerror = reject;
-                    transImg.src = tempCanvas.toDataURL();
-                } catch (e) {
-                    console.warn("Chroma keying failed, using fallback img", e);
-                    resolve(img);
-                }
-            };
-            img.onerror = reject;
-            img.src = imgUrl;
-        });
-    }
-
-    async function getThemeImage(theme) {
-        if (!themeAssetPaths[theme]) return null;
-        if (themeImages[theme]) return themeImages[theme];
-        if (themeLoadingPromises[theme]) return themeLoadingPromises[theme];
-
-        const promise = createTransparentStickers(themeAssetPaths[theme])
-            .then((transImg) => {
-                themeImages[theme] = transImg;
-                return transImg;
-            })
-            .catch((e) => {
-                console.error("Gagal memuat gambar tema " + theme + ":", e);
-                return null;
-            })
-            .finally(() => {
-                delete themeLoadingPromises[theme];
-            });
-
-        themeLoadingPromises[theme] = promise;
-        return promise;
-    }
-
-    async function ensureActiveThemeLoaded() {
-        if (activeStickerTheme === 'none' || !themeAssetPaths[activeStickerTheme]) return;
-        if (themeImages[activeStickerTheme]) return;
-        await getThemeImage(activeStickerTheme);
-        refreshEditorPreview();
-    }
-
-    function getActiveFrameBgHex() {
-        if (activeFramePreset === 'custom' && customColor) {
-            return customColor;
-        }
-        switch (activeFramePreset) {
-            case 'black': return '#121212';
-            case 'pink': return '#ffd3e8';
-            case 'green': return '#dcfce7';
-            case 'blue': return '#d3e5ff';
-            case 'yellow': return '#fef08a';
-            case 'purple': return '#f3e8ff';
-            case 'maroon': return '#991b1b';
-            case 'burgundy': return '#800020';
-            case 'white':
-            default:
-                return '#ffffff';
-        }
-    }
-
-    function isDarkColor(hex) {
-        if (typeof hex !== 'string') return false;
-        const clean = hex.replace('#', '');
-        if (clean.length !== 6) return false;
-        const r = parseInt(clean.slice(0, 2), 16);
-        const g = parseInt(clean.slice(2, 4), 16);
-        const b = parseInt(clean.slice(4, 6), 16);
-        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-        return brightness < 145;
-    }
-
-    function isDarkFrameBackground(includeLayout = true) {
-        if (includeLayout && activeLayout === 'filmstrip') return true;
-        if (activePattern === 'stars') return true;
-        if (activePattern === 'rainbow' || activePattern === 'sunset') return false;
-        return isDarkColor(getActiveFrameBgHex());
-    }
-
-    function drawFrameBackground(sCtx, w, h) {
-        sCtx.fillStyle = getActiveFrameBgHex();
-        sCtx.fillRect(0, 0, w, h);
-
-        // Draw Pattern Overlay
-        if (activePattern === 'rainbow') {
-            const grad = sCtx.createLinearGradient(0, 0, w, h);
-            grad.addColorStop(0, '#ffadad');
-            grad.addColorStop(0.2, '#ffd3b6');
-            grad.addColorStop(0.4, '#ffeaa7');
-            grad.addColorStop(0.6, '#caffbf');
-            grad.addColorStop(0.8, '#9bf6ff');
-            grad.addColorStop(1, '#ffc6ff');
-            sCtx.fillStyle = grad;
-            sCtx.fillRect(0, 0, w, h);
-        } else if (activePattern === 'dots') {
-            sCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-            const dotRadius = Math.max(3, w * 0.008); // scale dots with size
-            const spacing = Math.max(20, w * 0.05);
-            for (let x = spacing/2; x < w; x += spacing) {
-                for (let y = spacing/2; y < h; y += spacing) {
-                    sCtx.beginPath();
-                    sCtx.arc(x, y, dotRadius, 0, Math.PI * 2);
-                    sCtx.fill();
-                }
-            }
-        } else if (activePattern === 'stripes') {
-            sCtx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-            const stripeWidth = Math.max(10, w * 0.025);
-            sCtx.save();
-            sCtx.beginPath();
-            sCtx.rect(0, 0, w, h);
-            sCtx.clip();
-            for (let i = -h; i < w; i += stripeWidth * 2.5) {
-                sCtx.beginPath();
-                sCtx.moveTo(i, 0);
-                sCtx.lineTo(i + stripeWidth, 0);
-                sCtx.lineTo(i + stripeWidth + h, h);
-                sCtx.lineTo(i + h, h);
-                sCtx.closePath();
-                sCtx.fill();
-            }
-            sCtx.restore();
-        } else if (activePattern === 'sunset') {
-            const grad = sCtx.createLinearGradient(0, 0, 0, h);
-            grad.addColorStop(0, '#ff9a9e');
-            grad.addColorStop(0.5, '#fecfef');
-            grad.addColorStop(1, '#a1c4fd');
-            sCtx.fillStyle = grad;
-            sCtx.fillRect(0, 0, w, h);
-        } else if (activePattern === 'stars') {
-            // Night sky backdrop so yellow/white stars are always visible (matches swatch preview)
-            sCtx.fillStyle = '#0f172a';
-            sCtx.fillRect(0, 0, w, h);
-            sCtx.fillStyle = 'rgba(254, 240, 138, 0.85)';
-            // Draw deterministic starry pattern
-            for (let i = 0; i < 60; i++) {
-                const x = (i * 137 + 59) % w;
-                const y = (i * 283 + 97) % h;
-                const r = ((i * 17) % 3) + 2;
-                sCtx.beginPath();
-                sCtx.arc(x, y, r, 0, Math.PI * 2);
-                sCtx.fill();
-            }
-        }
-    }
-
-    function drawStamp(sCtx, w, y, text, hasDate) {
-        const darkBg = isDarkFrameBackground(true);
-        const textColor = darkBg ? '#f8fafc' : '#0f172a';
-        
-        sCtx.fillStyle = textColor;
-        sCtx.textAlign = 'center';
-        
-        sCtx.font = 'bold 24px "Playfair Display", Georgia, serif';
-        sCtx.letterSpacing = '2px';
-        sCtx.fillText(text, w / 2, y);
-        
-        if (hasDate) {
-            const today = new Date();
-            const dateStr = `${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getDate().toString().padStart(2, '0')}/${today.getFullYear()}`;
-            sCtx.font = '500 13px "Plus Jakarta Sans", sans-serif';
-            sCtx.fillStyle = darkBg ? '#cbd5e1' : '#475569';
-            sCtx.fillText(dateStr, w / 2, y + 25);
-        }
     }
 
     // --- Interactive Sticker Lab (Drag / Scale / Drop) ---
@@ -2253,14 +1685,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getDownloadBaseName() {
         const cfg = getLayoutConfig(activeLayout);
-        if (cfg.fileSlug) return `aura_booth_${cfg.fileSlug}`;
-        return stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
+        return cfg.fileSlug ? `aura_booth_${cfg.fileSlug}` : 'aura_booth';
     }
 
     // --- Action Button triggers ---
     downloadBtn.addEventListener('click', async () => {
         await ensureActiveTemplateLoaded();
-        await ensureActiveThemeLoaded();
         const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
         const ext = getExtensionFromDataUrl(finalCollageUrl);
         
@@ -2304,7 +1734,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!compiledPreviewImg.src) return;
             try {
                 await ensureActiveTemplateLoaded();
-                await ensureActiveThemeLoaded();
                 const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
                 const ext = getExtensionFromDataUrl(finalCollageUrl);
                 const file = dataUrlToFile(finalCollageUrl, `${getDownloadBaseName()}_${Date.now()}.${ext}`);
@@ -2326,8 +1755,6 @@ document.addEventListener('DOMContentLoaded', () => {
         navigateToStep(1);
     });
 
-    // Simulated QR Code Generator Modal removed
-
     // Real Animated GIF compiler using gifshot — renders inside the ACTIVE SELECTED TEMPLATE!
     downloadGifBtn.addEventListener('click', async () => {
         if (capturedFrames.length < 2) {
@@ -2346,12 +1773,9 @@ document.addEventListener('DOMContentLoaded', () => {
         safeCreateIcons();
 
         await ensureActiveTemplateLoaded();
-        await ensureActiveThemeLoaded();
 
-        // 1. Compute exact aspect-preserved GIF dimensions matching the active template/layout
-        const borderThickness = parseInt(borderThicknessInput.value) || 26;
-        const radius = parseInt(cornerRadiusInput.value);
-        const geom = buildLayoutGeometry(activeLayout, borderThickness, Number.isNaN(radius) ? 8 : radius);
+        // 1. Compute exact aspect-preserved GIF dimensions matching the active template
+        const geom = buildLayoutGeometry(activeLayout);
         const fitScale = Math.min(1, 460 / geom.width, 680 / geom.height);
         const gifW = Math.max(120, Math.round((geom.width * fitScale) / 2) * 2);
         const gifH = Math.max(120, Math.round((geom.height * fitScale) / 2) * 2);
