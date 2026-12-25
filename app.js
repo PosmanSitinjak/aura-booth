@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let streamActive = false;
     let activeFilter = 'normal';
     const initialActiveCard = document.querySelector('.layout-card.active');
-    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_spotify_player';
+    let activeLayout = initialActiveCard ? initialActiveCard.getAttribute('data-layout') : 'tpl_night_movie_single';
     let isCapturing = false;
     let isCompilingGif = false;
     let captureSessionId = 0;
@@ -96,12 +96,80 @@ document.addEventListener('DOMContentLoaded', () => {
     let soundEnabled = true;
     let mirrorEnabled = true;
     let capturedFrames = [];
+    let sessionCapturedAt = null;
     let currentSessionGalleryId = null;
 
     let placedStickers = [];
     let selectedDeviceId = '';
     const templateImages = {};
     const templateLoadingPromises = {};
+
+    // --- Real-Time Date & Time Formatting for All Templates ---
+    const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function formatSessionTokens(date) {
+        const d = date instanceof Date ? date : new Date();
+        const weekdayLong = WEEKDAYS_LONG[d.getDay()];
+        const monthShort = MONTHS_SHORT[d.getMonth()];
+        const monthUpper = monthShort.toUpperCase();
+        const day = d.getDate();
+        const dd = String(day).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = String(d.getFullYear());
+        const yy = yyyy.slice(-2);
+        const h24 = d.getHours();
+        const hh24 = String(h24).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        const h12 = h24 % 12 || 12;
+        const ampm = h24 >= 12 ? 'PM' : 'AM';
+        const time24 = `${hh24}:${min}`;
+        const time12 = `${h12}:${min} ${ampm}`;
+        return {
+            weekdayLong,
+            monthShort,
+            monthUpper,
+            day,
+            dd,
+            mm,
+            yyyy,
+            yy,
+            time24,
+            time12,
+            ticketDate: `${weekdayLong}, ${monthShort} ${day}`,
+            dateUpper: `${dd} ${monthUpper} ${yyyy}`,
+            dateTitle: `${dd} ${monthShort} ${yyyy}`,
+            dateSlash: `${dd}/${mm}/${yyyy}`,
+            dateDot: `${dd}.${mm}.${yyyy}`,
+            y2kStamp: `${yy}/${mm}/${dd}  ${time24}`,
+            filmStamp: `'${yy} ${mm} ${dd}  •  ${time24}`
+        };
+    }
+
+    function drawTemplateDateStamps(sCtx, cfg, scale, timestamp) {
+        if (!cfg || !Array.isArray(cfg.dateStamps) || cfg.dateStamps.length === 0) return;
+        const tokens = formatSessionTokens(timestamp);
+        cfg.dateStamps.forEach(st => {
+            const label = typeof st.text === 'function' ? st.text(tokens) : String(st.text || '');
+            if (!label) return;
+            sCtx.save();
+            sCtx.fillStyle = st.color || '#141413';
+            sCtx.textAlign = st.align || 'center';
+            sCtx.textBaseline = st.baseline || 'middle';
+            const weight = st.weight || '600';
+            const fontSize = (st.size || 12) * scale;
+            const family = st.family || '"JetBrains Mono", monospace';
+            sCtx.font = `${weight} ${fontSize}px ${family}`;
+            const drawX = st.x * scale;
+            const drawY = st.y * scale;
+            if (st.maxWidth) {
+                sCtx.fillText(label, drawX, drawY, st.maxWidth * scale);
+            } else {
+                sCtx.fillText(label, drawX, drawY);
+            }
+            sCtx.restore();
+        });
+    }
 
     // --- Shared Helpers ---
     function safeCreateIcons() {
@@ -128,8 +196,26 @@ document.addEventListener('DOMContentLoaded', () => {
         targetCtx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh);
     }
 
-    // Declarative registry of all 23 full-art Aura Booth photo templates (alpha-cutout PNG overlays)
+    // Declarative registry of all 24 full-art Aura Booth photo templates (alpha-cutout PNG overlays + real-time timestamps)
     const LAYOUT_CONFIGS = {
+        tpl_night_movie_single: {
+            label: 'Night Movie Strip — Bioskop (3 Foto)',
+            count: 3,
+            fileSlug: 'night_movie_strip',
+            overlaySrc: 'assets/templates/tpl_night_movie_single.png',
+            width: 341,
+            height: 1024,
+            outputScale: 2,
+            slots: [
+                { x: 31, y: 209, w: 277, h: 199 },
+                { x: 31, y: 421, w: 277, h: 213 },
+                { x: 31, y: 646, w: 277, h: 214 }
+            ],
+            dateStamps: [
+                { x: 82, y: 120, align: 'center', size: 10.5, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 88, text: t => t.ticketDate },
+                { x: 82, y: 149, align: 'center', size: 13.5, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 86, text: t => t.time12 }
+            ]
+        },
         tpl_spotify_player: {
             label: 'Now Playing — Music Card (1 Foto)',
             count: 1,
@@ -140,6 +226,9 @@ document.addEventListener('DOMContentLoaded', () => {
             outputScale: 1.5,
             slots: [
                 { x: 66, y: 118, w: 550, h: 550 }
+            ],
+            dateStamps: [
+                { x: 66, y: 763, align: 'left', size: 19, weight: '500', family: '"Plus Jakarta Sans", sans-serif', color: '#a5aab9', maxWidth: 460, text: t => `Aura Booth Studio • ${t.dateTitle}, ${t.time24}` }
             ]
         },
         tpl_daily_times: {
@@ -155,6 +244,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 350, y: 304, w: 284, h: 224 },
                 { x: 48, y: 546, w: 284, h: 224 },
                 { x: 350, y: 546, w: 284, h: 224 }
+            ],
+            dateStamps: [
+                { x: 638, y: 173, align: 'right', size: 11.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#5f5950', maxWidth: 195, text: t => `${t.dateUpper} • ${t.time24}` }
             ]
         },
         tpl_boarding_pass: {
@@ -168,6 +260,10 @@ document.addEventListener('DOMContentLoaded', () => {
             slots: [
                 { x: 52, y: 290, w: 578, h: 268 },
                 { x: 52, y: 578, w: 578, h: 268 }
+            ],
+            dateStamps: [
+                { x: 54, y: 198, align: 'left', size: 12, weight: '700', family: '"JetBrains Mono", monospace', color: '#646e7e', maxWidth: 280, text: t => `DEPARTURE: ${t.dateUpper}` },
+                { x: 628, y: 257, align: 'right', size: 16.5, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#142a4e', maxWidth: 140, text: t => t.time24 }
             ]
         },
         tpl_polaroid_stack: {
@@ -183,6 +279,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 364, y: 148, w: 258, h: 278 },
                 { x: 60, y: 516, w: 258, h: 278 },
                 { x: 364, y: 516, w: 258, h: 278 }
+            ],
+            dateStamps: [
+                { x: 341, y: 963, align: 'center', size: 12, weight: '600', family: '"JetBrains Mono", monospace', color: '#7c7266', maxWidth: 540, text: t => `CAPTURED  •  ${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_kodak_gold: {
@@ -198,6 +297,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 56, y: 290, w: 256, h: 192 },
                 { x: 56, y: 506, w: 256, h: 192 },
                 { x: 56, y: 722, w: 256, h: 192 }
+            ],
+            dateStamps: [
+                { x: 184, y: 991, align: 'center', size: 11, weight: '700', family: '"JetBrains Mono", monospace', color: '#f5a623', maxWidth: 260, text: t => t.filmStamp }
             ]
         },
         tpl_pastel_dream: {
@@ -213,6 +315,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 40, y: 314, w: 288, h: 188 },
                 { x: 40, y: 518, w: 288, h: 188 },
                 { x: 40, y: 722, w: 288, h: 188 }
+            ],
+            dateStamps: [
+                { x: 184, y: 974, align: 'center', size: 10.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#806298', maxWidth: 260, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_happy_birthday: {
@@ -227,6 +332,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 40, y: 176, w: 288, h: 204 },
                 { x: 40, y: 400, w: 288, h: 204 },
                 { x: 40, y: 624, w: 288, h: 204 }
+            ],
+            dateStamps: [
+                { x: 184, y: 922, align: 'center', size: 11.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#1e2944', maxWidth: 280, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_cafe_menu: {
@@ -241,6 +349,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 42, y: 172, w: 284, h: 204 },
                 { x: 42, y: 396, w: 284, h: 204 },
                 { x: 42, y: 620, w: 284, h: 204 }
+            ],
+            dateStamps: [
+                { x: 184, y: 930, align: 'center', size: 11, weight: '700', family: '"JetBrains Mono", monospace', color: '#d4decc', maxWidth: 280, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_magazine: {
@@ -253,6 +364,10 @@ document.addEventListener('DOMContentLoaded', () => {
             outputScale: 1.5,
             slots: [
                 { x: 32, y: 32, w: 618, h: 960 }
+            ],
+            dateStamps: [
+                { x: 341, y: 196, align: 'center', size: 13.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#f5e0b4', maxWidth: 560, text: t => `SPECIAL ISSUE  •  ${t.dateUpper}  •  ${t.time24}` },
+                { x: 124, y: 946, align: 'center', size: 10.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#141413', maxWidth: 120, text: t => t.dateSlash }
             ]
         },
         tpl_checker_pop: {
@@ -268,12 +383,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 42, y: 316, w: 284, h: 186 },
                 { x: 42, y: 518, w: 284, h: 186 },
                 { x: 42, y: 720, w: 284, h: 186 }
+            ],
+            dateStamps: [
+                { x: 184, y: 963, align: 'center', size: 10.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#ffffff', maxWidth: 255, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_grad_edition: {
-            label: 'Class of 2026 — Wisuda (3 Foto)',
+            label: 'Class of Year — Wisuda (3 Foto)',
             count: 3,
-            fileSlug: 'class_of_2026',
+            fileSlug: 'graduation_edition',
             overlaySrc: 'assets/templates/tpl_grad_edition.png',
             width: 368,
             height: 1024,
@@ -282,6 +400,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 42, y: 172, w: 284, h: 204 },
                 { x: 42, y: 396, w: 284, h: 204 },
                 { x: 42, y: 620, w: 284, h: 204 }
+            ],
+            dateStamps: [
+                { x: 184, y: 888, align: 'center', size: 30, weight: 'italic 700', family: '"Playfair Display", Georgia, serif', color: '#dab266', maxWidth: 290, text: t => `Class of ${t.yyyy}` },
+                { x: 184, y: 928, align: 'center', size: 11, weight: '700', family: '"JetBrains Mono", monospace', color: '#f7f2e8', maxWidth: 280, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_family_grid: {
@@ -299,6 +421,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 352, y: 422, w: 282, h: 224 },
                 { x: 48, y: 666, w: 282, h: 224 },
                 { x: 352, y: 666, w: 282, h: 224 }
+            ],
+            dateStamps: [
+                { x: 341, y: 976, align: 'center', size: 11.5, weight: '600', family: '"JetBrains Mono", monospace', color: '#746e66', maxWidth: 560, text: t => `6-FRAME KEEPSAKE  •  ${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_breaking_news: {
@@ -312,6 +437,9 @@ document.addEventListener('DOMContentLoaded', () => {
             slots: [
                 { x: 48, y: 290, w: 586, h: 292 },
                 { x: 48, y: 606, w: 586, h: 292 }
+            ],
+            dateStamps: [
+                { x: 634, y: 950, align: 'right', size: 12, weight: '700', family: '"JetBrains Mono", monospace', color: '#141413', maxWidth: 260, text: t => `${t.dateUpper} • ${t.time24}` }
             ]
         },
         tpl_receipt: {
@@ -326,6 +454,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 38, y: 178, w: 284, h: 200 },
                 { x: 38, y: 394, w: 284, h: 200 },
                 { x: 38, y: 610, w: 284, h: 200 }
+            ],
+            dateStamps: [
+                { x: 180, y: 91, align: 'center', size: 10.5, weight: '600', family: '"JetBrains Mono", monospace', color: '#69696e', maxWidth: 286, text: t => `${t.dateSlash}  •  ${t.time24}  •  TERM 01` }
             ]
         },
         tpl_y2k_cam: {
@@ -341,6 +472,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 42, y: 326, w: 284, h: 186 },
                 { x: 42, y: 528, w: 284, h: 186 },
                 { x: 42, y: 730, w: 284, h: 186 }
+            ],
+            dateStamps: [
+                { x: 310, y: 56, align: 'right', size: 12, weight: '700', family: '"JetBrains Mono", monospace', color: '#fbbf24', maxWidth: 180, text: t => t.y2kStamp }
             ]
         },
         tpl_love_letter: {
@@ -355,6 +489,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 42, y: 166, w: 284, h: 208 },
                 { x: 42, y: 394, w: 284, h: 208 },
                 { x: 42, y: 622, w: 284, h: 208 }
+            ],
+            dateStamps: [
+                { x: 184, y: 924, align: 'center', size: 10.5, weight: '700', family: '"JetBrains Mono", monospace', color: '#b64a56', maxWidth: 260, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_about_you: {
@@ -367,6 +504,9 @@ document.addEventListener('DOMContentLoaded', () => {
             outputScale: 1.5,
             slots: [
                 { x: 43, y: 293, w: 596, h: 310 }
+            ],
+            dateStamps: [
+                { x: 632, y: 979, align: 'right', size: 11.5, weight: '600', family: 'Georgia, serif', color: '#22201e', maxWidth: 280, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_best_time: {
@@ -381,10 +521,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 47, y: 313, w: 443, h: 312 },
                 { x: 193, y: 711, w: 217, h: 218 },
                 { x: 422, y: 711, w: 217, h: 218 }
+            ],
+            dateStamps: [
+                { x: 332, y: 129, align: 'center', size: 11.5, weight: '700', family: 'Georgia, serif', color: '#1e293b', maxWidth: 245, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_night_movie: {
-            label: 'Night Movie — Bioskop (6 Foto)',
+            label: 'Night Movie Double — Bioskop (6 Foto)',
             count: 6,
             fileSlug: 'night_movie',
             overlaySrc: 'assets/templates/tpl_night_movie.png',
@@ -398,6 +541,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 378, y: 216, w: 268, h: 193 },
                 { x: 378, y: 422, w: 269, h: 208 },
                 { x: 378, y: 642, w: 269, h: 208 }
+            ],
+            dateStamps: [
+                { x: 91, y: 129, align: 'center', size: 10, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 84, text: t => t.ticketDate },
+                { x: 91, y: 157, align: 'center', size: 13, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 82, text: t => t.time12 },
+                { x: 427, y: 129, align: 'center', size: 10, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 82, text: t => t.ticketDate },
+                { x: 427, y: 157, align: 'center', size: 13, weight: '700', family: '"Plus Jakarta Sans", sans-serif', color: '#1e293b', maxWidth: 80, text: t => t.time12 }
             ]
         },
         tpl_maroon_stamp: {
@@ -413,6 +562,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 56, y: 348, w: 259, h: 164 },
                 { x: 56, y: 533, w: 259, h: 164 },
                 { x: 56, y: 717, w: 259, h: 164 }
+            ],
+            dateStamps: [
+                { x: 185, y: 956, align: 'center', size: 9.5, weight: '600', family: '"JetBrains Mono", monospace', color: '#7f1d1d', maxWidth: 230, text: t => `${t.dateDot}  •  ${t.time24}` }
             ]
         },
         tpl_archive: {
@@ -427,6 +579,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 46, y: 119, w: 265, h: 233 },
                 { x: 46, y: 365, w: 265, h: 233 },
                 { x: 46, y: 612, w: 265, h: 233 }
+            ],
+            dateStamps: [
+                { x: 178.5, y: 107, align: 'center', size: 10, weight: '600', family: '"JetBrains Mono", monospace', color: '#e7dec8', maxWidth: 260, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_crimson_film: {
@@ -441,6 +596,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 69, y: 58, w: 231, h: 265 },
                 { x: 64, y: 318, w: 242, h: 289 },
                 { x: 53, y: 587, w: 246, h: 308 }
+            ],
+            dateStamps: [
+                { x: 181.5, y: 993, align: 'center', size: 10.5, weight: '600', family: '"JetBrains Mono", monospace', color: 'rgba(247, 232, 224, 0.88)', maxWidth: 270, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         },
         tpl_memories: {
@@ -455,12 +613,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 32, y: 223, w: 242, h: 185 },
                 { x: 32, y: 416, w: 242, h: 185 },
                 { x: 33, y: 609, w: 241, h: 185 }
+            ],
+            dateStamps: [
+                { x: 153.5, y: 877, align: 'center', size: 10.5, weight: '600', family: '"JetBrains Mono", monospace', color: '#4a444a', maxWidth: 230, text: t => `${t.dateUpper}  •  ${t.time24}` }
             ]
         }
     };
 
     function getLayoutConfig(layout) {
-        return LAYOUT_CONFIGS[layout] || LAYOUT_CONFIGS.tpl_spotify_player;
+        return LAYOUT_CONFIGS[layout] || LAYOUT_CONFIGS.tpl_night_movie_single;
     }
 
     function getTemplateImage(layoutKey) {
@@ -1138,7 +1299,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             cancelCapture();
-            currentSessionGalleryId = Date.now();
+            sessionCapturedAt = new Date();
+            currentSessionGalleryId = sessionCapturedAt.getTime();
             clearEditorStickers();
             navigateToStep(3);
         });
@@ -1220,7 +1382,8 @@ document.addEventListener('DOMContentLoaded', () => {
             maxHeight: 520,
             liveVideoSlotIndex: (streamActive && video.readyState >= 2) ? liveIdx : -1,
             showPlaceholders: true,
-            skipGrain: true
+            skipGrain: true,
+            timestamp: new Date()
         });
     }
 
@@ -1353,7 +1516,8 @@ document.addEventListener('DOMContentLoaded', () => {
         isCapturing = false;
         captureBtn.removeAttribute('disabled');
         
-        currentSessionGalleryId = Date.now();
+        sessionCapturedAt = new Date();
+        currentSessionGalleryId = sessionCapturedAt.getTime();
         clearEditorStickers();
         
         // Go straight to Studio Editor (Step 3)
@@ -1468,6 +1632,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (templateOverlayImg) {
             sCtx.drawImage(templateOverlayImg, 0, 0, totalWidth, totalHeight);
         }
+
+        // Draw real-time capture date & time native to this template
+        drawTemplateDateStamps(sCtx, cfg, scale, options.timestamp || sessionCapturedAt || new Date());
 
         // Optional highlight border around active live slot in Step 2 preview
         if (liveSlot >= 0 && slots[liveSlot] && options.showPlaceholders) {
@@ -2005,6 +2172,10 @@ document.addEventListener('DOMContentLoaded', () => {
     syncSelectedLayoutCard(activeLayout);
     updateStepperUI();
     renderGallery();
-    // Sticker theme sprites & template overlays are lazy-loaded when selected
-    // to keep initial page load fast and responsive.
+    // Keep live template clock ticking on Step 2 even before webcam starts
+    setInterval(() => {
+        if (activeStep === 2 && !streamActive) {
+            renderLiveTemplatePreview();
+        }
+    }, 15000);
 });
