@@ -50,7 +50,7 @@
     <!-- Gifshot Library (CDN - pinned with SRI) -->
     <script src="https://unpkg.com/gifshot@0.4.5/dist/gifshot.min.js" integrity="sha384-V+0dcwYUxDF6dZdGsICNmxiVAkizjkT3f8oYd9rsdW9GPw203B+8cIoGue1M72e/" crossorigin="anonymous"></script>
     
-    <link rel="stylesheet" href="style.css?v=23">
+    <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
     <div class="glow-bg"></div>
@@ -372,9 +372,10 @@
                 <div class="editor-right-pane">
                     <div class="customizer-card">
                         <h2 class="panel-title"><i data-lucide="sliders"></i> Pengaturan Desain Studio</h2>
+                        <p id="fixed-bg-note" class="editor-hint hidden">Layout ini menggunakan desain latar tetap, sehingga pilihan warna dan motif frame dinonaktifkan.</p>
                         
                         <!-- Frame Color Presets -->
-                        <div class="customizer-group">
+                        <div class="customizer-group" id="frame-color-group">
                             <label class="group-label">Warna Frame</label>
                             <div class="color-presets-grid">
                                 <button class="frame-preset-btn active" data-frame="white" style="--bg-preset: #ffffff;" aria-label="Warna frame putih" title="Putih"></button>
@@ -396,7 +397,7 @@
                         </div>
 
                         <!-- Frame Pattern Presets -->
-                        <div class="customizer-group">
+                        <div class="customizer-group" id="frame-pattern-group">
                             <label class="group-label">Motif Frame</label>
                             <div class="pattern-presets-grid">
                                 <button class="pattern-preset-btn active" data-pattern="none" aria-label="Motif polos">Polos</button>
@@ -615,7 +616,7 @@
     </footer>
 
     <!-- Script Entry Point -->
-    <script src="app.js?v=42"></script>
+    <script src="app.js?v=43"></script>
     <script>
         // Init Lucide icon elements
         if (typeof lucide !== 'undefined') {

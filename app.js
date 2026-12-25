@@ -60,6 +60,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const framePresetBtns = document.querySelectorAll('.frame-preset-btn');
     const customColorInput = document.getElementById('custom-frame-color');
     const colorHexLabel = document.getElementById('color-hex-label');
+    const frameColorGroup = document.getElementById('frame-color-group');
+    const framePatternGroup = document.getElementById('frame-pattern-group');
+    const fixedBgNote = document.getElementById('fixed-bg-note');
     
     const uploadTriggerBtn = document.getElementById('upload-trigger-btn');
     const fileInput = document.getElementById('custom-frame-upload');
@@ -89,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeFramePreset = 'white';
     let activePattern = 'none';
     let isCapturing = false;
+    let isCompilingGif = false;
     let captureSessionId = 0;
     let renderLoopId = null;
     let cameraRequestId = 0;
@@ -105,6 +109,127 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedDeviceId = '';
     let activeStickerTheme = 'none';
     let themeImages = { doraemon: null, masha: null, arcade: null, cosmic: null, girlypop: null, sanrio: null };
+    const themeLoadingPromises = {};
+
+    // --- Shared Helpers ---
+    function safeCreateIcons() {
+        if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
+    }
+
+    function drawImageCover(targetCtx, source, dx, dy, dw, dh) {
+        const srcW = source.videoWidth || source.naturalWidth || source.width || dw;
+        const srcH = source.videoHeight || source.naturalHeight || source.height || dh;
+        if (!srcW || !srcH) return;
+
+        const srcAspect = srcW / srcH;
+        const destAspect = dw / dh;
+        let sx = 0, sy = 0, sw = srcW, sh = srcH;
+        if (srcAspect > destAspect) {
+            sw = srcH * destAspect;
+            sx = (srcW - sw) / 2;
+        } else {
+            sh = srcW / destAspect;
+            sy = (srcH - sh) / 2;
+        }
+        targetCtx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+
+    // Declarative layout registry (ready to extend with PNG-overlay photo templates)
+    // Future template entry can provide:
+    //   { label, count, fixedBackground: true, allowDecorations: false,
+    //     build(borderThickness) => { width, height, slots: [{ x, y, w, h, radius }], stampY },
+    //     overlayImage? }
+    const LAYOUT_CONFIGS = {
+        collage:    { label: 'Layout A (4 Foto)',     count: 4, cols: 1, rows: 4, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50 },
+        layout3v:   { label: 'Layout B (3 Foto)',     count: 3, cols: 1, rows: 3, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50 },
+        layout2v:   { label: 'Layout C (2 Foto)',     count: 2, cols: 1, rows: 2, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50 },
+        layout6cut: { label: 'Layout D (6 Foto)',     count: 6, cols: 2, rows: 3, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48 },
+        filmstrip:  { label: 'Traditional (4 Foto)',  count: 4, cols: 1, rows: 4, photoWidth: 600, photoHeight: 450, bottomSpacing: 95,  stampOffset: 50, fixedBackground: true, drawBackground: drawFilmstripBackground },
+        polaroid:   { label: 'Polaroid (1 Foto)',     count: 1, cols: 1, rows: 1, photoWidth: 500, photoHeight: 500, bottomSpacing: 120, stampOffset: 55, compactDecorations: true },
+        grid2x2:    { label: 'Square 2x2 (4 Foto)',   count: 4, cols: 2, rows: 2, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48 },
+        layout9cut: { label: '9-Cut Grid (9 Foto)',   count: 9, cols: 3, rows: 3, photoWidth: 280, photoHeight: 210, bottomSpacing: 90,  stampOffset: 48 },
+        layout2h:   { label: 'Double Wide (2 Foto)',  count: 2, cols: 2, rows: 1, photoWidth: 400, photoHeight: 300, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true },
+        cinema:     { label: 'Cinema Wide (1 Foto)',  count: 1, cols: 1, rows: 1, photoWidth: 600, photoHeight: 338, bottomSpacing: 90,  stampOffset: 48, compactDecorations: true }
+    };
+
+    function getLayoutConfig(layout) {
+        return LAYOUT_CONFIGS[layout] || LAYOUT_CONFIGS.collage;
+    }
+
+    function buildLayoutGeometry(layout, borderThickness, radius) {
+        const cfg = getLayoutConfig(layout);
+        if (typeof cfg.build === 'function') {
+            return { ...cfg.build(borderThickness, radius), cfg };
+        }
+        const gap = borderThickness;
+        const width = (cfg.cols * cfg.photoWidth) + ((cfg.cols + 1) * gap);
+        const height = (cfg.rows * cfg.photoHeight) + ((cfg.rows + 1) * gap) + cfg.bottomSpacing;
+        const slots = [];
+        for (let i = 0; i < cfg.count; i++) {
+            const row = Math.floor(i / cfg.cols);
+            const col = i % cfg.cols;
+            slots.push({
+                x: gap + col * (cfg.photoWidth + gap),
+                y: gap + row * (cfg.photoHeight + gap),
+                w: cfg.photoWidth,
+                h: cfg.photoHeight,
+                radius
+            });
+        }
+        return {
+            width,
+            height,
+            slots,
+            stampY: height - cfg.stampOffset,
+            cfg
+        };
+    }
+
+    function drawFilmstripBackground(sCtx, totalWidth, totalHeight, borderThickness, slots) {
+        sCtx.fillStyle = '#121212';
+        sCtx.fillRect(0, 0, totalWidth, totalHeight);
+
+        const sprocketW = 20;
+        const sprocketH = 14;
+        const leftX = Math.max(5, borderThickness - 23);
+        const rightX = totalWidth - leftX - sprocketW;
+
+        sCtx.fillStyle = '#f1f5f9';
+        for (let y = 15; y < totalHeight - 15; y += 45) {
+            sCtx.beginPath();
+            sCtx.roundRect(leftX, y, sprocketW, sprocketH, 3);
+            sCtx.roundRect(rightX, y, sprocketW, sprocketH, 3);
+            sCtx.fill();
+        }
+
+        sCtx.fillStyle = '#f97316';
+        sCtx.font = 'bold 9px monospace';
+        sCtx.textAlign = 'left';
+        slots.forEach((slot, i) => {
+            sCtx.fillText('▷ AURA 400', leftX + sprocketW + 6, slot.y + 12);
+            sCtx.fillText(`▷ 0${i + 1}`, leftX + sprocketW + 6, slot.y + 26);
+        });
+    }
+
+    function updateEditorLayoutUI() {
+        const cfg = getLayoutConfig(activeLayout);
+        const isFixed = Boolean(cfg.fixedBackground);
+        if (frameColorGroup) frameColorGroup.classList.toggle('is-disabled', isFixed);
+        if (framePatternGroup) framePatternGroup.classList.toggle('is-disabled', isFixed);
+        if (fixedBgNote) fixedBgNote.classList.toggle('hidden', !isFixed);
+        updateGifButtonState();
+    }
+
+    function updateGifButtonState() {
+        if (!downloadGifBtn || isCompilingGif) return;
+        const canMakeGif = capturedFrames.length >= 2;
+        downloadGifBtn.disabled = !canMakeGif;
+        downloadGifBtn.title = canMakeGif
+            ? 'Unduh animasi GIF Boomerang dari foto sesi ini'
+            : 'GIF memerlukan minimal 2 pose foto';
+    }
 
     // --- Audio Synthesis System (Web Audio API) ---
     function initAudio() {
@@ -204,6 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (stepNum === 3) {
             step3.classList.add('active');
             stopCamera();
+            updateEditorLayoutUI();
             // Trigger compile for the editor view
             refreshEditorPreview();
         }
@@ -211,35 +337,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function getPhotoCount(layout) {
-        switch(layout) {
-            case 'polaroid':
-            case 'cinema': return 1;
-            case 'layout2v':
-            case 'layout2h': return 2;
-            case 'layout3v': return 3;
-            case 'collage':
-            case 'filmstrip':
-            case 'grid2x2': return 4;
-            case 'layout6cut': return 6;
-            case 'layout9cut': return 9;
-            default: return 4;
-        }
+        return getLayoutConfig(layout).count;
     }
 
     function getLayoutLabel(layout) {
-        switch(layout) {
-            case 'collage': return 'Layout A (4 Foto)';
-            case 'layout3v': return 'Layout B (3 Foto)';
-            case 'layout2v': return 'Layout C (2 Foto)';
-            case 'layout6cut': return 'Layout D (6 Foto)';
-            case 'filmstrip': return 'Traditional (4 Foto)';
-            case 'polaroid': return 'Polaroid (1 Foto)';
-            case 'grid2x2': return 'Square 2x2 (4 Foto)';
-            case 'layout9cut': return '9-Cut Grid (9 Foto)';
-            case 'layout2h': return 'Double Wide (2 Foto)';
-            case 'cinema': return 'Cinema Wide (1 Foto)';
-            default: return 'Layout Kustom';
-        }
+        return getLayoutConfig(layout).label;
     }
 
     function updateLayoutDetails() {
@@ -523,9 +625,7 @@ document.addEventListener('DOMContentLoaded', () => {
             muteToggleBtn.appendChild(icon);
             muteToggleBtn.appendChild(document.createTextNode(' '));
             muteToggleBtn.appendChild(label);
-            if (typeof lucide !== 'undefined') {
-                lucide.createIcons();
-            }
+            safeCreateIcons();
         });
     }
 
@@ -583,25 +683,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             capturedFrames = [];
+            const maxDim = 1280;
             for (let i = 0; i < needed; i++) {
                 const srcImg = loadedImgs[i % loadedImgs.length];
+                // Preserve original aspect ratio up to 1280px so layout slots crop only once
+                const srcW = srcImg.naturalWidth || srcImg.width;
+                const srcH = srcImg.naturalHeight || srcImg.height;
+                const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
                 const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = 640;
-                tempCanvas.height = 480;
+                tempCanvas.width = Math.max(1, Math.round(srcW * scale));
+                tempCanvas.height = Math.max(1, Math.round(srcH * scale));
                 const tempCtx = tempCanvas.getContext('2d');
                 tempCtx.filter = getCanvasFilterString(activeFilter);
-
-                const srcAspect = srcImg.width / srcImg.height;
-                const destAspect = tempCanvas.width / tempCanvas.height;
-                let sx = 0, sy = 0, sw = srcImg.width, sh = srcImg.height;
-                if (srcAspect > destAspect) {
-                    sw = srcImg.height * destAspect;
-                    sx = (srcImg.width - sw) / 2;
-                } else {
-                    sh = srcImg.width / destAspect;
-                    sy = (srcImg.height - sh) / 2;
-                }
-                tempCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, tempCanvas.width, tempCanvas.height);
+                tempCtx.drawImage(srcImg, 0, 0, tempCanvas.width, tempCanvas.height);
                 capturedFrames.push(tempCanvas);
             }
 
@@ -653,21 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.filter = getCanvasFilterString(activeFilter);
         
         // Aspect ratio cover cropping logic to prevent squishing (especially on mobile portrait cameras)
-        const imgWidth = video.videoWidth || 640;
-        const imgHeight = video.videoHeight || 480;
-        const srcAspect = imgWidth / imgHeight;
-        const destAspect = canvas.width / canvas.height;
-        
-        let sx = 0, sy = 0, sw = imgWidth, sh = imgHeight;
-        if (srcAspect > destAspect) {
-            sw = imgHeight * destAspect;
-            sx = (imgWidth - sw) / 2;
-        } else {
-            sh = imgWidth / destAspect;
-            sy = (imgHeight - sh) / 2;
-        }
-        
-        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        drawImageCover(ctx, video, 0, 0, canvas.width, canvas.height);
         
         renderLoopId = requestAnimationFrame(renderLoop);
     }
@@ -808,21 +888,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tempCtx.filter = getCanvasFilterString(activeFilter);
         
         // Aspect ratio cover cropping logic
-        const imgWidth = video.videoWidth || 640;
-        const imgHeight = video.videoHeight || 480;
-        const srcAspect = imgWidth / imgHeight;
-        const destAspect = tempCanvas.width / tempCanvas.height;
-        
-        let sx = 0, sy = 0, sw = imgWidth, sh = imgHeight;
-        if (srcAspect > destAspect) {
-            sw = imgHeight * destAspect;
-            sx = (imgWidth - sw) / 2;
-        } else {
-            sh = imgWidth / destAspect;
-            sy = (imgHeight - sh) / 2;
-        }
-        
-        tempCtx.drawImage(video, sx, sy, sw, sh, 0, 0, tempCanvas.width, tempCanvas.height);
+        drawImageCover(tempCtx, video, 0, 0, tempCanvas.width, tempCanvas.height);
         
         return tempCanvas;
     }
@@ -977,7 +1043,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     uploadFilename.textContent = file.name;
                     uploadStatus.classList.remove('hidden');
                     uploadTriggerBtn.innerHTML = '<i data-lucide="check"></i> Frame Loaded';
-                    lucide.createIcons();
+                    safeCreateIcons();
                     refreshEditorPreview();
                 };
                 img.src = event.target.result;
@@ -992,378 +1058,57 @@ document.addEventListener('DOMContentLoaded', () => {
         fileInput.value = '';
         uploadStatus.classList.add('hidden');
         uploadTriggerBtn.innerHTML = '<i data-lucide="upload-cloud"></i> Upload Frame PNG';
-        lucide.createIcons();
+        safeCreateIcons();
         refreshEditorPreview();
     });
 
-    // --- Stitching Collage Creator ---
+    // --- Stitching Collage Creator (Declarative, Template-Ready Engine) ---
     function compileCollage(frames) {
         const stripCanvas = document.createElement('canvas');
         const sCtx = stripCanvas.getContext('2d');
         
-        const borderThickness = parseInt(borderThicknessInput.value);
+        const borderThickness = parseInt(borderThicknessInput.value) || 26;
         const radius = parseInt(cornerRadiusInput.value);
+        const defaultRadius = Number.isNaN(radius) ? 8 : radius;
         const hasDate = showDateCheckbox.checked;
         let stampText = stampTextInput.value.trim().toUpperCase();
         if (!stampText) {
             stampText = activeLayout === 'filmstrip' ? 'KODAK FILM' : 'AURA BOOTH';
         }
         
-        let totalWidth, totalHeight;
-        const drawnPhotoCoords = [];
-        
-        if (activeLayout === 'collage') {
-            const photoWidth = 600;
-            const photoHeight = 450;
-            const gap = borderThickness;
-            const bottomSpacing = 95;
-            
-            totalWidth = photoWidth + (2 * borderThickness);
-            totalHeight = (4 * photoHeight) + (5 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
+        const { width: totalWidth, height: totalHeight, slots, stampY, cfg } = buildLayoutGeometry(activeLayout, borderThickness, defaultRadius);
+        stripCanvas.width = totalWidth;
+        stripCanvas.height = totalHeight;
+
+        if (typeof cfg.drawBackground === 'function') {
+            cfg.drawBackground(sCtx, totalWidth, totalHeight, borderThickness, slots);
+        } else {
             drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            for (let i = 0; i < 4; i++) {
-                const px = borderThickness;
-                const py = borderThickness + (i * (photoHeight + gap));
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 50;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'layout3v') {
-            const photoWidth = 600;
-            const photoHeight = 450;
-            const gap = borderThickness;
-            const bottomSpacing = 95;
-            
-            totalWidth = photoWidth + (2 * borderThickness);
-            totalHeight = (3 * photoHeight) + (4 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            for (let i = 0; i < 3; i++) {
-                const px = borderThickness;
-                const py = borderThickness + (i * (photoHeight + gap));
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 50;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'layout2v') {
-            const photoWidth = 600;
-            const photoHeight = 450;
-            const gap = borderThickness;
-            const bottomSpacing = 95;
-            
-            totalWidth = photoWidth + (2 * borderThickness);
-            totalHeight = (2 * photoHeight) + (3 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            for (let i = 0; i < 2; i++) {
-                const px = borderThickness;
-                const py = borderThickness + (i * (photoHeight + gap));
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 50;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'layout6cut') {
-            const photoWidth = 400;
-            const photoHeight = 300;
-            const gap = borderThickness;
-            const bottomSpacing = 90;
-            
-            totalWidth = (2 * photoWidth) + (3 * borderThickness);
-            totalHeight = (3 * photoHeight) + (4 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            const coords = [
-                { x: borderThickness, y: borderThickness },
-                { x: 2 * borderThickness + photoWidth, y: borderThickness },
-                { x: borderThickness, y: 2 * borderThickness + photoHeight },
-                { x: 2 * borderThickness + photoWidth, y: 2 * borderThickness + photoHeight },
-                { x: borderThickness, y: 3 * borderThickness + 2 * photoHeight },
-                { x: 2 * borderThickness + photoWidth, y: 3 * borderThickness + 2 * photoHeight }
-            ];
-            
-            for (let i = 0; i < 6; i++) {
-                const px = coords[i].x;
-                const py = coords[i].y;
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 48;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'filmstrip') {
-            const photoWidth = 600;
-            const photoHeight = 450;
-            const gap = borderThickness;
-            const bottomSpacing = 95;
-            
-            totalWidth = photoWidth + (2 * borderThickness);
-            totalHeight = (4 * photoHeight) + (5 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            sCtx.fillStyle = '#121212';
-            sCtx.fillRect(0, 0, totalWidth, totalHeight);
-            
-            const sprocketW = 20;
-            const sprocketH = 14;
-            const leftX = Math.max(5, borderThickness - 23);
-            const rightX = totalWidth - leftX - sprocketW;
-            
-            sCtx.fillStyle = '#f1f5f9';
-            for (let y = 15; y < totalHeight - 15; y += 45) {
-                sCtx.beginPath();
-                sCtx.roundRect(leftX, y, sprocketW, sprocketH, 3);
-                sCtx.roundRect(rightX, y, sprocketW, sprocketH, 3);
-                sCtx.fill();
-            }
-            
-            sCtx.fillStyle = '#f97316';
-            sCtx.font = 'bold 9px monospace';
-            sCtx.textAlign = 'left';
-            for (let i = 0; i < 4; i++) {
-                const py = borderThickness + (i * (photoHeight + gap));
-                sCtx.fillText('▷ AURA 400', leftX + sprocketW + 6, py + 12);
-                sCtx.fillText(`▷ 0${i+1}`, leftX + sprocketW + 6, py + 26);
-            }
-            
-            for (let i = 0; i < 4; i++) {
-                const px = borderThickness;
-                const py = borderThickness + (i * (photoHeight + gap));
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 50;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'polaroid') {
-            const photoSize = 500;
-            const bottomSpacing = 120;
-            
-            totalWidth = photoSize + (2 * borderThickness);
-            totalHeight = photoSize + (2 * borderThickness) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            const px = borderThickness;
-            const py = borderThickness;
-            drawnPhotoCoords.push({ x: px, y: py, w: photoSize, h: photoSize });
-            
+        }
+
+        slots.forEach((slot, i) => {
+            const frame = frames[i];
+            if (!frame) return;
             sCtx.save();
             sCtx.beginPath();
-            sCtx.roundRect(px, py, photoSize, photoSize, radius);
+            sCtx.roundRect(slot.x, slot.y, slot.w, slot.h, slot.radius ?? defaultRadius);
             sCtx.clip();
-            
-            const img = frames[0];
-            const size = Math.min(img.width, img.height);
-            const sx = (img.width - size) / 2;
-            const sy = (img.height - size) / 2;
-            
-            sCtx.drawImage(img, sx, sy, size, size, px, py, photoSize, photoSize);
+            drawImageCover(sCtx, frame, slot.x, slot.y, slot.w, slot.h);
             sCtx.restore();
-            
-            const stampY = totalHeight - 55;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'grid2x2') {
-            const photoWidth = 400;
-            const photoHeight = 300;
-            const gap = borderThickness;
-            const bottomSpacing = 90;
-            
-            totalWidth = (2 * photoWidth) + (3 * borderThickness);
-            totalHeight = (2 * photoHeight) + (3 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            const coords = [
-                { x: borderThickness, y: borderThickness },
-                { x: 2 * borderThickness + photoWidth, y: borderThickness },
-                { x: borderThickness, y: 2 * borderThickness + photoHeight },
-                { x: 2 * borderThickness + photoWidth, y: 2 * borderThickness + photoHeight }
-            ];
-            
-            for (let i = 0; i < 4; i++) {
-                const px = coords[i].x;
-                const py = coords[i].y;
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 48;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'layout2h') {
-            const photoWidth = 400;
-            const photoHeight = 300;
-            const gap = borderThickness;
-            const bottomSpacing = 90;
-            
-            totalWidth = (2 * photoWidth) + (3 * borderThickness);
-            totalHeight = photoHeight + (2 * borderThickness) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            for (let i = 0; i < 2; i++) {
-                const px = borderThickness + i * (photoWidth + gap);
-                const py = borderThickness;
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 48;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'cinema') {
-            const photoWidth = 600;
-            const photoHeight = 338; // 16:9 ratio
-            const bottomSpacing = 90;
-            
-            totalWidth = photoWidth + (2 * borderThickness);
-            totalHeight = photoHeight + (2 * borderThickness) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            const px = borderThickness;
-            const py = borderThickness;
-            drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-            
-            sCtx.save();
-            sCtx.beginPath();
-            sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-            sCtx.clip();
-            
-            // Crop source frame[0] to 16:9 widescreen
-            const img = frames[0];
-            const srcW = img.width;
-            const srcH = Math.round(img.width * 9 / 16);
-            const sx = 0;
-            const sy = Math.max(0, (img.height - srcH) / 2);
-            
-            sCtx.drawImage(img, sx, sy, srcW, srcH, px, py, photoWidth, photoHeight);
-            sCtx.restore();
-            
-            const stampY = totalHeight - 48;
-            drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
-            
-        } else if (activeLayout === 'layout9cut') {
-            const photoWidth = 280;
-            const photoHeight = 210;
-            const gap = borderThickness;
-            const bottomSpacing = 90;
-            
-            totalWidth = (3 * photoWidth) + (4 * borderThickness);
-            totalHeight = (3 * photoHeight) + (4 * gap) + bottomSpacing;
-            
-            stripCanvas.width = totalWidth;
-            stripCanvas.height = totalHeight;
-            
-            drawFrameBackground(sCtx, totalWidth, totalHeight);
-            
-            for (let i = 0; i < 9; i++) {
-                const row = Math.floor(i / 3);
-                const col = i % 3;
-                const px = borderThickness + col * (photoWidth + gap);
-                const py = borderThickness + row * (photoHeight + gap);
-                drawnPhotoCoords.push({ x: px, y: py, w: photoWidth, h: photoHeight });
-                
-                sCtx.save();
-                sCtx.beginPath();
-                sCtx.roundRect(px, py, photoWidth, photoHeight, radius);
-                sCtx.clip();
-                sCtx.drawImage(frames[i], 0, 0, frames[i].width, frames[i].height, px, py, photoWidth, photoHeight);
-                sCtx.restore();
-            }
-            
-            const stampY = totalHeight - 48;
+        });
+
+        if (typeof stampY === 'number') {
             drawStamp(sCtx, totalWidth, stampY, stampText, hasDate);
         }
         
-        // Draw Stickers Theme Overlays (Aesthetic Layout)
-        if (activeStickerTheme !== 'none') {
-            drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, drawnPhotoCoords);
+        // Draw Stickers Theme Overlays (respect layout flag for custom templates)
+        if (activeStickerTheme !== 'none' && cfg.allowDecorations !== false) {
+            drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, slots, cfg);
+        }
+        
+        // Overlay built-in template PNG if configured on the layout
+        if (cfg.overlayImage) {
+            sCtx.drawImage(cfg.overlayImage, 0, 0, totalWidth, totalHeight);
         }
         
         // Overlay custom transparent PNG design if uploaded
@@ -1416,17 +1161,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const frameImg = capturedFrames[photoIndex];
         // Aspect ratio cover cropping to prevent stretching inside GIF frame
-        const srcAspect = frameImg.width / frameImg.height;
-        const destAspect = photoW / photoH;
-        let sx = 0, sy = 0, sw = frameImg.width, sh = frameImg.height;
-        if (srcAspect > destAspect) {
-            sw = frameImg.height * destAspect;
-            sx = (frameImg.width - sw) / 2;
-        } else {
-            sh = frameImg.width / destAspect;
-            sy = (frameImg.height - sh) / 2;
-        }
-        sCtx.drawImage(frameImg, sx, sy, sw, sh, px, py, photoW, photoH);
+        drawImageCover(sCtx, frameImg, px, py, photoW, photoH);
         sCtx.restore();
         
         // 3. Draw a stamp text at the bottom
@@ -1504,7 +1239,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return frameCanvas.toDataURL('image/png');
     }
 
-    function drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, photoCoords) {
+    function drawAestheticThemeDecorations(sCtx, totalWidth, totalHeight, photoCoords, cfg) {
         if (photoCoords.length === 0) return;
         
         sCtx.save();
@@ -1515,7 +1250,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const themeImg = themeImages[activeStickerTheme];
         if (!themeImg) {
             sCtx.restore();
-            return; // No emojis fallback!
+            return;
         }
         
         const sw = themeImg.width / 2;
@@ -1524,6 +1259,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const p1 = photoCoords[0]; // first photo
         const pLast = photoCoords[photoCoords.length - 1]; // last photo
         const borderThickness = parseInt(borderThicknessInput.value) || 26;
+        const isCompact = Boolean(cfg && cfg.compactDecorations);
+        const qx = (activeStickerTheme === 'doraemon' || activeStickerTheme === 'sanrio') ? 0 : sw;
+        const qy = sh;
+
+        if (isCompact) {
+            // Two well-spaced corner stickers for short/wide layouts (polaroid, cinema, layout2h)
+            const cornerSize = Math.round(Math.min(p1.w, p1.h) * 0.24);
+            drawPeekingSticker(sCtx, themeImg, 0, 0, sw, sh, borderThickness - cornerSize * 0.25, p1.y - cornerSize * 0.15, cornerSize, -8, totalWidth);
+            drawPeekingSticker(sCtx, themeImg, qx, qy, sw, sh, totalWidth - borderThickness - cornerSize * 0.8, pLast.y + pLast.h - cornerSize * 0.72, cornerSize, 7, totalWidth);
+            sCtx.restore();
+            return;
+        }
         
         // Sticker 1: Left character (Top-Left quadrant 0) peeking from outer Left border (Top)
         const size1 = Math.round(p1.w * 0.24);
@@ -1544,10 +1291,8 @@ document.addEventListener('DOMContentLoaded', () => {
             drawPeekingSticker(sCtx, themeImg, 0, 0, sw, sh, borderThickness - size4 * 0.45, pLast.y + pLast.h * 0.05, size4, -8, totalWidth);
         }
         
-        // Sticker 5: Bottom-Right accessory (Bottom-Left quadrant 2) sitting in the bottom-right corner of the last photo
+        // Sticker 5: Bottom-Right accessory sitting in the bottom-right corner of the last photo
         const size5 = Math.round(pLast.w * 0.18);
-        const qx = (activeStickerTheme === 'doraemon' || activeStickerTheme === 'sanrio') ? 0 : sw;
-        const qy = sh;
         drawPeekingSticker(sCtx, themeImg, qx, qy, sw, sh, totalWidth - borderThickness - size5 * 0.85, pLast.y + pLast.h - size5 * 0.85, size5, 6, totalWidth);
         
         sCtx.restore();
@@ -1638,47 +1383,6 @@ document.addEventListener('DOMContentLoaded', () => {
         sCtx.fill();
     }
 
-    function drawAestheticEmojisFallback(sCtx, totalWidth, totalHeight, photoCoords) {
-        sCtx.save();
-        sCtx.textAlign = 'center';
-        sCtx.textBaseline = 'middle';
-        
-        const p1 = photoCoords[0];
-        const fontSize1 = Math.round(p1.w * 0.11);
-        sCtx.font = `${fontSize1}px Arial`;
-        const margin = Math.round(p1.w * 0.04);
-        
-        if (activeStickerTheme === 'girlypop') {
-            sCtx.fillText('🎀', p1.x + margin + fontSize1/2, p1.y + margin + fontSize1/2);
-            const pLast = photoCoords[photoCoords.length - 1];
-            sCtx.fillText('💖', pLast.x + pLast.w - margin - fontSize1/2, pLast.y + pLast.h - margin - fontSize1/2);
-            if (photoCoords.length >= 3) {
-                const p3 = photoCoords[2];
-                sCtx.fillText('✨', p3.x + p3.w - margin - fontSize1/2, p3.y + margin + fontSize1/2);
-            }
-        } else {
-            const emojiMap = {
-                doraemon: ['🐱', '🚁', '🔔', '🍩'],
-                masha: ['👧', '🌲', '🐻', '🍯'],
-                arcade: ['🎮', '👾', '🍒', '👻'],
-                cosmic: ['🧑‍🚀', '🪐', '🚀', '👽']
-            };
-            const emojis = emojiMap[activeStickerTheme] || [];
-            if (emojis.length >= 4) {
-                sCtx.fillText(emojis[0], p1.x + margin + fontSize1/2, p1.y + margin + fontSize1/2);
-                const p2 = photoCoords[1] || p1;
-                sCtx.fillText(emojis[3], p2.x + p2.w - margin - fontSize1/2, p2.y + p2.h - margin - fontSize1/2);
-                if (photoCoords.length >= 3) {
-                    const p3 = photoCoords[2];
-                    sCtx.fillText(emojis[1], p3.x + p3.w - margin - fontSize1/2, p3.y + margin + fontSize1/2);
-                }
-                const pLast = photoCoords[photoCoords.length - 1];
-                sCtx.fillText(emojis[2], pLast.x + margin + fontSize1/2, pLast.y + pLast.h - margin - fontSize1/2);
-            }
-        }
-        sCtx.restore();
-    }
-
     const themeAssetPaths = {
         doraemon: 'assets/doraemon.png',
         masha: 'assets/masha.png',
@@ -1765,32 +1469,30 @@ document.addEventListener('DOMContentLoaded', () => {
     async function getThemeImage(theme) {
         if (!themeAssetPaths[theme]) return null;
         if (themeImages[theme]) return themeImages[theme];
-        try {
-            const transImg = await createTransparentStickers(themeAssetPaths[theme]);
-            themeImages[theme] = transImg;
-            return transImg;
-        } catch (e) {
-            console.error("Gagal memuat gambar tema " + theme + ":", e);
-            return null;
-        }
+        if (themeLoadingPromises[theme]) return themeLoadingPromises[theme];
+
+        const promise = createTransparentStickers(themeAssetPaths[theme])
+            .then((transImg) => {
+                themeImages[theme] = transImg;
+                return transImg;
+            })
+            .catch((e) => {
+                console.error("Gagal memuat gambar tema " + theme + ":", e);
+                return null;
+            })
+            .finally(() => {
+                delete themeLoadingPromises[theme];
+            });
+
+        themeLoadingPromises[theme] = promise;
+        return promise;
     }
 
-    function getQuadrantSource(q, sw, sh) {
-        switch(q) {
-            case 0: return { sx: 0, sy: 0 };
-            case 1: return { sx: sw, sy: 0 };
-            case 2: return { sx: 0, sy: sh };
-            case 3:
-            default:
-                return { sx: sw, sy: sh };
-        }
-    }
-
-    async function preloadThemeImages() {
-        const themes = ['doraemon', 'masha', 'arcade', 'cosmic', 'girlypop', 'sanrio'];
-        for (const theme of themes) {
-            getThemeImage(theme).catch(e => console.warn("Preload failed for theme " + theme, e));
-        }
+    async function ensureActiveThemeLoaded() {
+        if (activeStickerTheme === 'none' || !themeAssetPaths[activeStickerTheme]) return;
+        if (themeImages[activeStickerTheme]) return;
+        await getThemeImage(activeStickerTheme);
+        refreshEditorPreview();
     }
 
     function getActiveFrameBgHex() {
@@ -2084,6 +1786,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Action Button triggers ---
     downloadBtn.addEventListener('click', async () => {
+        await ensureActiveThemeLoaded();
         const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
         const ext = getExtensionFromDataUrl(finalCollageUrl);
         
@@ -2127,6 +1830,7 @@ document.addEventListener('DOMContentLoaded', () => {
         shareBtn.addEventListener('click', async () => {
             if (!compiledPreviewImg.src) return;
             try {
+                await ensureActiveThemeLoaded();
                 const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
                 const ext = getExtensionFromDataUrl(finalCollageUrl);
                 const stampStr = stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
@@ -2152,10 +1856,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Simulated QR Code Generator Modal removed
 
     // Real Animated GIF compiler using gifshot
-    let isCompilingGif = false;
-    downloadGifBtn.addEventListener('click', () => {
+    downloadGifBtn.addEventListener('click', async () => {
         if (capturedFrames.length < 2) {
-            alert('GIF compile requires at least 2 camera poses.');
+            alert('Pembuatan GIF membutuhkan minimal 2 pose foto.');
             return;
         }
         if (typeof gifshot === 'undefined') {
@@ -2165,8 +1868,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isCompilingGif) return;
         
         isCompilingGif = true;
-        downloadGifBtn.innerHTML = '<i data-lucide="loader" class="spin-loader"></i> Compiling...';
-        lucide.createIcons();
+        downloadGifBtn.disabled = true;
+        downloadGifBtn.innerHTML = '<i data-lucide="loader" class="spin-loader"></i> Membuat GIF...';
+        safeCreateIcons();
+
+        await ensureActiveThemeLoaded();
         
         // 1. Generate frames as themed data URLs
         const baseFrames = [];
@@ -2190,29 +1896,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         // 3. Use gifshot to create the animated GIF
-        gifshot.createGIF({
-            images: gifFrames,
-            gifWidth: 600,
-            gifHeight: 600,
-            interval: 0.26, // 260ms per frame for a super smooth Boomerang loop
-            numFrames: gifFrames.length,
-            frameDuration: 2.6
-        }, function(obj) {
+        try {
+            gifshot.createGIF({
+                images: gifFrames,
+                gifWidth: 600,
+                gifHeight: 600,
+                interval: 0.26, // 260ms per frame for a super smooth Boomerang loop
+                numFrames: gifFrames.length,
+                frameDuration: 2.6
+            }, function(obj) {
+                isCompilingGif = false;
+                downloadGifBtn.innerHTML = '<i data-lucide="clapperboard"></i> Download GIF';
+                safeCreateIcons();
+                updateGifButtonState();
+                
+                if (!obj.error) {
+                    const link = document.createElement('a');
+                    link.download = `aurabooth_animation_${Date.now()}.gif`;
+                    link.href = obj.image; // actual animated gif base64
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } else {
+                    alert('Gagal membuat GIF: ' + obj.error);
+                }
+            });
+        } catch (err) {
             isCompilingGif = false;
             downloadGifBtn.innerHTML = '<i data-lucide="clapperboard"></i> Download GIF';
-            lucide.createIcons();
-            
-            if (!obj.error) {
-                const link = document.createElement('a');
-                link.download = `aurabooth_animation_${Date.now()}.gif`;
-                link.href = obj.image; // actual animated gif base64
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            } else {
-                alert('Gagal membuat GIF: ' + obj.error);
-            }
-        });
+            safeCreateIcons();
+            updateGifButtonState();
+            alert('Gagal membuat GIF: ' + (err && err.message ? err.message : 'Terjadi kesalahan'));
+        }
     });
 
     // --- Saved Gallery Management ---
@@ -2291,7 +2006,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p>Belum ada foto yang diambil. Mulai foto sekarang!</p>
                 </div>
             `;
-            lucide.createIcons();
+            safeCreateIcons();
             return;
         }
         
@@ -2335,7 +2050,7 @@ document.addEventListener('DOMContentLoaded', () => {
             galleryGrid.appendChild(card);
         });
         
-        lucide.createIcons();
+        safeCreateIcons();
     }
 
     // Modal view details
