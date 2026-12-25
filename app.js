@@ -3,27 +3,9 @@
  * Premium, client-side web photobooth.
  */
 
-// Global Error Logger for UI debugging
+// Global Error Logger (console only for production safety)
 window.addEventListener('error', (e) => {
-    let debugDiv = document.getElementById('debug-log');
-    if (!debugDiv) {
-        debugDiv = document.createElement('div');
-        debugDiv.id = 'debug-log';
-        debugDiv.style.position = 'fixed';
-        debugDiv.style.bottom = '10px';
-        debugDiv.style.right = '10px';
-        debugDiv.style.background = 'rgba(239, 68, 68, 0.95)';
-        debugDiv.style.color = '#fff';
-        debugDiv.style.padding = '12px';
-        debugDiv.style.borderRadius = '8px';
-        debugDiv.style.fontSize = '11px';
-        debugDiv.style.zIndex = '99999';
-        debugDiv.style.maxWidth = '300px';
-        debugDiv.style.wordBreak = 'break-all';
-        debugDiv.style.boxShadow = '0 4px 15px rgba(0,0,0,0.5)';
-        document.body.appendChild(debugDiv);
-    }
-    debugDiv.innerHTML = `<strong>JS Error:</strong> ${e.message}<br>at ${e.filename ? e.filename.split('/').pop() : 'unknown'}:${e.lineno}`;
+    console.error('Unhandled JS Error:', e.message, 'at', e.filename || 'unknown', e.lineno);
 });
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -100,6 +82,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeFramePreset = 'white';
     let activePattern = 'none';
     let isCapturing = false;
+    let captureSessionId = 0;
+    let renderLoopId = null;
+    let cameraRequestId = 0;
     
     let audioCtx = null;
     let soundEnabled = true;
@@ -279,32 +264,71 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- Camera Control and Feeds ---
-    function setupWebcamCanvas() {
+    function cancelCapture() {
+        if (!isCapturing && captureIndicator.classList.contains('hidden') && countdownOverlay.classList.contains('hidden')) {
+            return;
+        }
+        captureSessionId++;
+        isCapturing = false;
+        countdownOverlay.classList.add('hidden');
+        flashOverlay.classList.remove('flash-active');
+        captureIndicator.classList.add('hidden');
+        if (streamActive) {
+            captureBtn.removeAttribute('disabled');
+        }
+    }
+
+    function setupWebcamCanvas(stream) {
+        if (cameraStream !== stream) {
+            cameraStream = stream;
+        }
         streamActive = true;
         document.getElementById('camera-placeholder').classList.add('hidden');
         gridHelper.classList.remove('hidden');
-        captureBtn.removeAttribute('disabled');
+        if (!isCapturing) {
+            captureBtn.removeAttribute('disabled');
+        }
         
         canvas.width = 640;
         canvas.height = 480;
         
         loadCameraDevices();
-        renderLoop();
+        if (renderLoopId === null) {
+            renderLoop();
+        }
     }
 
     async function startCamera() {
+        const requestId = ++cameraRequestId;
+        cancelCapture();
         const placeholderP = document.getElementById('camera-placeholder').querySelector('p');
         if (placeholderP) {
-            placeholderP.style.color = 'var(--text-secondary)';
-            placeholderP.innerHTML = '<span style="color: #ec4899; font-weight: 600;">Menghubungkan ke kamera...</span><br>Silakan izinkan akses jika browser Anda memunculkan dialog konfirmasi di atas.';
+            placeholderP.style.color = '#cbd5e1';
+            placeholderP.textContent = '';
+            const statusSpan = document.createElement('span');
+            statusSpan.style.color = '#f472b6';
+            statusSpan.style.fontWeight = '600';
+            statusSpan.textContent = 'Menghubungkan ke kamera...';
+            placeholderP.appendChild(statusSpan);
+            placeholderP.appendChild(document.createElement('br'));
+            placeholderP.appendChild(document.createTextNode('Silakan izinkan akses jika browser Anda memunculkan dialog konfirmasi di atas.'));
         }
         
+        let pendingStream = null;
+        let timeoutId = null;
+        
         try {
+            if (renderLoopId !== null) {
+                cancelAnimationFrame(renderLoopId);
+                renderLoopId = null;
+            }
             if (cameraStream) {
                 cameraStream.getTracks().forEach(track => track.stop());
                 cameraStream = null;
             }
+            video.onloadedmetadata = null;
             video.srcObject = null;
+            streamActive = false;
             
             const constraints = {
                 video: selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : true,
@@ -315,76 +339,126 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error("API getUserMedia tidak didukung pada browser ini (pastikan koneksi aman HTTPS/localhost)");
             }
             
-            // Promise that resolves when the camera is fully streaming and rendering
-            const cameraActivationPromise = new Promise(async (resolve, reject) => {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-                    video.srcObject = stream;
-                    
-                    function checkReady() {
-                        if (video.readyState >= 2) {
-                            cameraStream = stream;
-                            setupWebcamCanvas();
-                            resolve();
-                        } else {
-                            video.onloadedmetadata = () => {
-                                cameraStream = stream;
-                                setupWebcamCanvas();
-                                resolve();
-                            };
-                        }
+            // Wait for user permission & stream acquisition FIRST (no premature timeout while user decides)
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            
+            // Abort if user navigated away or triggered a newer camera request while waiting for permission
+            if (requestId !== cameraRequestId || activeStep !== 2) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+            
+            pendingStream = stream;
+            video.srcObject = stream;
+            
+            // Start 5-second timeout ONLY after permission is granted and we wait for video frames
+            await new Promise((resolve, reject) => {
+                let settled = false;
+                const finish = (err) => {
+                    if (settled) return;
+                    settled = true;
+                    if (timeoutId !== null) {
+                        clearTimeout(timeoutId);
+                        timeoutId = null;
                     }
-                    
-                    checkReady();
-                    video.play().then(() => {
-                        // Sometimes autoplay plays before state check
-                        if (video.readyState >= 2 && !streamActive) {
-                            cameraStream = stream;
-                            setupWebcamCanvas();
-                            resolve();
-                        }
-                    }).catch(err => {
-                        console.warn("Video play failed or blocked: ", err);
-                        cameraStream = stream;
-                        setupWebcamCanvas();
+                    video.onloadedmetadata = null;
+                    if (err) {
+                        reject(err);
+                    } else {
                         resolve();
-                    });
-                } catch (e) {
-                    reject(e);
-                }
-            });
-            
-            // 5-second timeout promise
-            const timeoutPromise = new Promise((_, reject) => {
-                setTimeout(() => {
-                    const err = new Error("Batas waktu habis (Timeout 5 detik). Kamera berhasil dibuka oleh browser, tetapi perangkat keras kamera tidak mengirimkan data gambar. Kamera kemungkinan sedang dikunci oleh aplikasi lain (seperti Zoom, Discord, OBS, browser lain) atau driver kamera Windows Anda hang.");
+                    }
+                };
+                
+                timeoutId = setTimeout(() => {
+                    const err = new Error("Batas waktu habis (Timeout 5 detik). Kamera berhasil dibuka oleh browser, tetapi perangkat keras kamera tidak mengirimkan data gambar. Kamera kemungkinan sedang dikunci oleh aplikasi lain (seperti Zoom, Discord, OBS, browser lain) atau driver kamera Anda hang.");
                     err.name = "TimeoutError";
-                    reject(err);
+                    finish(err);
                 }, 5000);
+                
+                const onReady = () => {
+                    if (requestId !== cameraRequestId || activeStep !== 2) {
+                        finish();
+                        return;
+                    }
+                    setupWebcamCanvas(stream);
+                    finish();
+                };
+                
+                if (video.readyState >= 2) {
+                    onReady();
+                } else {
+                    video.onloadedmetadata = onReady;
+                }
+                
+                video.play().then(() => {
+                    if (video.readyState >= 2) {
+                        onReady();
+                    }
+                }).catch(err => {
+                    console.warn("Video play failed or blocked: ", err);
+                    if (requestId === cameraRequestId && activeStep === 2) {
+                        setupWebcamCanvas(stream);
+                    }
+                    finish();
+                });
             });
             
-            await Promise.race([cameraActivationPromise, timeoutPromise]);
-            
+            if (requestId !== cameraRequestId || activeStep !== 2) {
+                stream.getTracks().forEach(track => track.stop());
+                if (cameraStream === stream) {
+                    cameraStream = null;
+                }
+                return;
+            }
+            pendingStream = null;
         } catch (err) {
+            if (timeoutId !== null) {
+                clearTimeout(timeoutId);
+                timeoutId = null;
+            }
+            if (pendingStream) {
+                pendingStream.getTracks().forEach(track => track.stop());
+                pendingStream = null;
+            }
+            if (requestId !== cameraRequestId) {
+                return;
+            }
             console.error('Kamera gagal diakses: ', err);
             if (placeholderP) {
-                placeholderP.style.color = '#f87171';
-                placeholderP.innerHTML = `<strong>Gagal terhubung ke kamera:</strong><br>Error: ${err.name} - ${err.message}<br><br>Jika kamera sedang dibuka oleh aplikasi lain (seperti Zoom, Discord, OBS, atau tab browser lain), silakan tutup aplikasi tersebut terlebih dahulu.`;
+                placeholderP.style.color = '#fca5a5';
+                placeholderP.textContent = '';
+                const strong = document.createElement('strong');
+                strong.textContent = 'Gagal terhubung ke kamera:';
+                placeholderP.appendChild(strong);
+                placeholderP.appendChild(document.createElement('br'));
+                placeholderP.appendChild(document.createTextNode(`Error: ${err.name || 'Error'} - ${err.message || 'Tidak diketahui'}`));
+                placeholderP.appendChild(document.createElement('br'));
+                placeholderP.appendChild(document.createElement('br'));
+                placeholderP.appendChild(document.createTextNode('Jika kamera sedang dibuka oleh aplikasi lain (seperti Zoom, Discord, OBS, atau tab browser lain), silakan tutup aplikasi tersebut terlebih dahulu.'));
             }
             if (cameraStream) {
                 cameraStream.getTracks().forEach(track => track.stop());
                 cameraStream = null;
             }
+            video.onloadedmetadata = null;
             video.srcObject = null;
+            streamActive = false;
         }
     }
 
     function stopCamera() {
+        cameraRequestId++;
+        cancelCapture();
         streamActive = false;
+        if (renderLoopId !== null) {
+            cancelAnimationFrame(renderLoopId);
+            renderLoopId = null;
+        }
         if (cameraStream) {
             cameraStream.getTracks().forEach(track => track.stop());
             cameraStream = null;
         }
+        video.onloadedmetadata = null;
         video.srcObject = null;
         document.getElementById('camera-placeholder').classList.remove('hidden');
         gridHelper.classList.add('hidden');
@@ -435,7 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Render loop apply webcam filter real-time
     function renderLoop() {
-        if (!streamActive || activeStep !== 2) return;
+        if (!streamActive || activeStep !== 2) {
+            renderLoopId = null;
+            return;
+        }
         
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.filter = getCanvasFilterString(activeFilter);
@@ -457,7 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
         
-        requestAnimationFrame(renderLoop);
+        renderLoopId = requestAnimationFrame(renderLoop);
     }
 
     function getCanvasFilterString(filter) {
@@ -495,6 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Capture Sequence Execution ---
     captureBtn.addEventListener('click', async () => {
         if (isCapturing || !streamActive) return;
+        const sessionId = ++captureSessionId;
         isCapturing = true;
         captureBtn.setAttribute('disabled', 'true');
         capturedFrames = [];
@@ -507,11 +585,13 @@ document.addEventListener('DOMContentLoaded', () => {
         captureIndicator.classList.remove('hidden');
         
         for (let i = 0; i < photoCount; i++) {
+            if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
             indicatorText.textContent = `Mengambil Foto ${i + 1}/${photoCount}`;
             
             // Countdown beep loop
             countdownOverlay.classList.remove('hidden');
             for (let count = countdownSeconds; count > 0; count--) {
+                if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
                 countdownNumber.classList.remove('smile-text');
                 countdownNumber.textContent = count;
                 
@@ -523,6 +603,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 playTickSound();
                 await delay(1000);
             }
+            if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
             
             countdownNumber.classList.add('smile-text');
             countdownNumber.textContent = "SMILE!";
@@ -532,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
             countdownNumber.style.animation = 'smilePop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards';
             
             await delay(600); // slightly longer pause for smile
+            if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
             countdownOverlay.classList.add('hidden');
             
             // Flash and Capture sound triggers
@@ -542,12 +624,14 @@ document.addEventListener('DOMContentLoaded', () => {
             capturedFrames.push(frame);
             
             await delay(400);
+            if (sessionId !== captureSessionId || !streamActive || activeStep !== 2) return;
             flashOverlay.classList.remove('flash-active');
             
             if (i < photoCount - 1) {
                 await delay(1200); // 1.2s delay before starting the next count
             }
         }
+        if (sessionId !== captureSessionId || activeStep !== 2) return;
         
         captureIndicator.classList.add('hidden');
         isCapturing = false;
@@ -1176,14 +1260,24 @@ document.addEventListener('DOMContentLoaded', () => {
         sCtx.clip();
         
         const frameImg = capturedFrames[photoIndex];
-        // Draw image keeping correct cropping
-        sCtx.drawImage(frameImg, 0, 0, frameImg.width, frameImg.height, px, py, photoW, photoH);
+        // Aspect ratio cover cropping to prevent stretching inside GIF frame
+        const srcAspect = frameImg.width / frameImg.height;
+        const destAspect = photoW / photoH;
+        let sx = 0, sy = 0, sw = frameImg.width, sh = frameImg.height;
+        if (srcAspect > destAspect) {
+            sw = frameImg.height * destAspect;
+            sx = (frameImg.width - sw) / 2;
+        } else {
+            sh = frameImg.width / destAspect;
+            sy = (frameImg.height - sh) / 2;
+        }
+        sCtx.drawImage(frameImg, sx, sy, sw, sh, px, py, photoW, photoH);
         sCtx.restore();
         
         // 3. Draw a stamp text at the bottom
         let stampText = stampTextInput.value.trim().toUpperCase() || 'AURA BOOTH';
         sCtx.fillStyle = ['black', 'burgundy', 'maroon'].includes(activeFramePreset) ? '#94a3b8' : '#64748b';
-        sCtx.font = `bold 14px var(--font-heading)`;
+        sCtx.font = 'bold 14px "Syne", "Outfit", sans-serif';
         sCtx.textAlign = 'center';
         sCtx.letterSpacing = '0.15em';
         sCtx.fillText(stampText, w / 2, h - 35);
@@ -1775,13 +1869,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // --- Helper to match downloaded file extension with actual MIME type ---
+    function getExtensionFromDataUrl(dataUrl) {
+        if (typeof dataUrl !== 'string') return 'jpg';
+        if (dataUrl.startsWith('data:image/png')) return 'png';
+        if (dataUrl.startsWith('data:image/gif')) return 'gif';
+        if (dataUrl.startsWith('data:image/webp')) return 'webp';
+        return 'jpg';
+    }
+
     // --- Action Button triggers ---
     downloadBtn.addEventListener('click', async () => {
         const finalCollageUrl = await generateFinalCollageWithStickers(compiledPreviewImg.src);
+        const ext = getExtensionFromDataUrl(finalCollageUrl);
         
         const link = document.createElement('a');
         const stampStr = stampTextInput.value.trim().replace(/\s+/g, '_').toLowerCase() || 'aura_booth';
-        link.download = `${stampStr}_${Date.now()}.png`;
+        link.download = `${stampStr}_${Date.now()}.${ext}`;
         link.href = finalCollageUrl;
         document.body.appendChild(link);
         link.click();
@@ -1805,6 +1909,10 @@ document.addEventListener('DOMContentLoaded', () => {
     downloadGifBtn.addEventListener('click', () => {
         if (capturedFrames.length < 2) {
             alert('GIF compile requires at least 2 camera poses.');
+            return;
+        }
+        if (typeof gifshot === 'undefined') {
+            alert('Library pembuat GIF gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.');
             return;
         }
         if (isCompilingGif) return;
@@ -1848,9 +1956,6 @@ document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
             
             if (!obj.error) {
-                // Set the main preview image source to the compiled GIF to play it natively
-                compiledPreviewImg.src = obj.image;
-                
                 const link = document.createElement('a');
                 link.download = `aurabooth_animation_${Date.now()}.gif`;
                 link.href = obj.image; // actual animated gif base64
@@ -1987,8 +2092,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     viewDownloadBtn.addEventListener('click', () => {
+        const ext = getExtensionFromDataUrl(viewModalImg.src);
         const link = document.createElement('a');
-        link.download = `aura_booth_saved_${Date.now()}.png`;
+        link.download = `aura_booth_saved_${Date.now()}.${ext}`;
         link.href = viewModalImg.src;
         document.body.appendChild(link);
         link.click();

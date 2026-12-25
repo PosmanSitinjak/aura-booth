@@ -475,13 +475,17 @@ body {
 .placeholder-icon {
     width: 58px;
     height: 58px;
-    color: var(--text-muted);
+    color: #94a3b8;
     stroke-width: 1.5;
     animation: floatIcon 4s infinite ease-in-out;
 }
-.camera-placeholder h3 { font-size: 1.3rem; font-weight: 650; }
+.camera-placeholder h3 {
+    font-size: 1.3rem;
+    font-weight: 650;
+    color: #f8fafc;
+}
 .camera-placeholder p {
-    color: var(--text-secondary);
+    color: #cbd5e1;
     font-size: 0.9rem;
     max-width: 320px;
     margin-bottom: 0.25rem;
