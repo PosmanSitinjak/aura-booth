@@ -17,9 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const step3 = document.getElementById('step-3');
     
     // Step 1 Elements
-    const startShootBtn = document.getElementById('start-shoot-btn');
-    const quickStartBtn = document.getElementById('quick-start-btn');
-    const dockSelectedName = document.getElementById('dock-selected-name');
     const categoryTabs = document.querySelectorAll('.category-tab');
     const layoutCards = document.querySelectorAll('.layout-card');
     const stepperItems = document.querySelectorAll('.stepper-item');
@@ -32,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const livePosesStrip = document.getElementById('live-poses-strip');
     const livePosesCounter = document.getElementById('live-poses-counter');
     const countdownDurationSelect = document.getElementById('countdown-duration');
+    const countdownSegBtns = document.querySelectorAll('.seg-btn[data-countdown]');
     const cameraSelect = document.getElementById('camera-select');
     const startCameraBtn = document.getElementById('start-camera-btn');
     const mirrorToggleBtn = document.getElementById('mirror-toggle-btn');
@@ -89,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shareBtn = document.getElementById('share-btn');
     const downloadGifBtn = document.getElementById('download-gif-btn');
     const retakeBtn = document.getElementById('retake-btn');
+    const retakeCameraBtn = document.getElementById('retake-camera-btn');
     
     // Modals
     const viewModal = document.getElementById('view-modal');
@@ -469,11 +468,7 @@ document.addEventListener('DOMContentLoaded', () => {
         layoutCards.forEach(c => {
             const match = c.getAttribute('data-layout') === layoutKey;
             c.classList.toggle('active', match);
-            c.setAttribute('aria-pressed', String(match));
         });
-        if (dockSelectedName) {
-            dockSelectedName.textContent = getLayoutLabel(layoutKey);
-        }
     }
 
     function updateEditorLayoutUI() {
@@ -487,13 +482,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (framePatternGroup) framePatternGroup.classList.toggle('is-disabled', isFixed && !isTemplate);
         if (stickerThemeGroup) stickerThemeGroup.classList.toggle('is-disabled', isTemplate);
         if (editorActiveTag) {
-            editorActiveTag.textContent = `${cfg.count} POSE`;
+            editorActiveTag.textContent = `Siap Disimpan • ${cfg.count} Pose`;
         }
         if (fixedBgNote) {
             fixedBgNote.classList.toggle('hidden', !isFixed);
             fixedBgNote.textContent = isTemplate
-                ? 'Template ini memiliki desain bingkai siap pakai. Kamu tetap bisa mengganti filter warna atau mencoba template lain di atas tanpa foto ulang.'
-                : 'Layout Film Strip menggunakan latar film gelap tetap; warna & motif frame dinonaktifkan, tetapi teks dan stiker tetap bisa diatur.';
+                ? 'Template siap pakai — kamu tetap bisa ganti filter warna atau pilih template lain di atas tanpa foto ulang.'
+                : 'Layout Film Strip memakai latar film gelap tetap; teks, tanggal, film grain, dan stiker tetap bisa diatur.';
         }
         renderEditorLayoutSwitcher();
         updateGifButtonState();
@@ -631,9 +626,6 @@ document.addEventListener('DOMContentLoaded', () => {
         activeLayoutDisplayText.textContent = getLayoutLabel(activeLayout);
         const count = getPhotoCount(activeLayout);
         photoCountBadge.textContent = count;
-        if (dockSelectedName) {
-            dockSelectedName.textContent = getLayoutLabel(activeLayout);
-        }
     }
 
     function selectLayoutCard(card) {
@@ -669,37 +661,48 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Step 1: Layout Selection click, double-click & keyboard handler
+    // Step 1: 1-Click Template / Layout Selection -> Go Straight to Camera!
+    function launchLayoutToCamera(card) {
+        selectLayoutCard(card);
+        initAudio();
+        navigateToStep(2);
+    }
+
     layoutCards.forEach(card => {
-        card.addEventListener('click', () => selectLayoutCard(card));
-        card.addEventListener('dblclick', () => {
-            selectLayoutCard(card);
-            initAudio();
-            navigateToStep(2);
-        });
+        card.addEventListener('click', () => launchLayoutToCamera(card));
         card.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                selectLayoutCard(card);
+                launchLayoutToCamera(card);
             }
         });
     });
 
-    if (quickStartBtn) {
-        quickStartBtn.addEventListener('click', () => {
-            initAudio();
-            navigateToStep(2);
+    // Step 2: Segmented Timer Pills synced with countdownDurationSelect
+    countdownSegBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-countdown');
+            countdownSegBtns.forEach(b => {
+                const isAct = b === btn;
+                b.classList.toggle('active', isAct);
+                b.setAttribute('aria-checked', String(isAct));
+            });
+            if (countdownDurationSelect) {
+                countdownDurationSelect.value = val;
+            }
         });
-    }
-
-    startShootBtn.addEventListener('click', () => {
-        initAudio();
-        navigateToStep(2);
     });
 
     backToLayoutBtn.addEventListener('click', () => {
         navigateToStep(1);
     });
+
+    if (retakeCameraBtn) {
+        retakeCameraBtn.addEventListener('click', () => {
+            initAudio();
+            navigateToStep(2);
+        });
+    }
 
     // Logo home click
     document.getElementById('logo-home').addEventListener('click', () => {
@@ -1113,16 +1116,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Filter Buttons selector (Step 2)
+    // Unified Filter Buttons selector (covers both Step 2 & Step 3 portrait swatches)
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            setActiveFilter(e.currentTarget.getAttribute('data-filter'));
-        });
-    });
-
-    // Non-destructive Filter Pills (Step 3)
-    editorFilterPills.forEach(pill => {
-        pill.addEventListener('click', (e) => {
             setActiveFilter(e.currentTarget.getAttribute('data-filter'));
         });
     });
